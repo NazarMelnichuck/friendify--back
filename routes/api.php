@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\UsersController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\API\FriendController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(RegisterController::class)->group(function(){
@@ -10,6 +10,6 @@ Route::controller(RegisterController::class)->group(function(){
     Route::post('login', 'login');
 });
 
-Route::middleware('auth:sanctum')->group( function () {
-    Route::get('users', UsersController::class);
-});
+Route::get('users', UsersController::class)->middleware('auth:sanctum');
+
+require ('API/friends.php');
