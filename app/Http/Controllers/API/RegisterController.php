@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Http\Controllers\API\BaseController as BaseController;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\JsonResponse;
+use Validator;
+
+class RegisterController extends Controller
+{
+    /**
+     * Register api
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function register(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required',
+            'email' => 'required|email',
+            'password' => 'required',
+            'c_password' => 'required|same:password',
+        ]);
+
+        if($validator->fails()){
+            return response()->json(["errors" => [
+                "message" => $validator->errors()
+            ]], 404);
+        }
+
+        $input = $request->all();
+        $input['password'] = bcrypt($input['password']);
+        $user = User::create($input);
+        $token = $user->createToken('MyApp')->plainTextToken;
+        $success['name'] = $user->name;
+        $success['image'] = $user->image;
+
+        return response()->json([
+            "user" => $success,
+            "token" => $token,
+            "massage" => 'User login successfully.'
+        ], 200);
+    }
+
+    /**
+     * Login api
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function login(Request $request): JsonResponse
+    {
+        if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){
+            $user = Auth::user();
+            $success['name'] = $user['name'];
+            $success['email'] = $user['email'];
+            $success['image'] = $user['image'];
+            $token = $user->createToken('MyApp')->plainTextToken;
+
+            return response()->json([
+                "user" => $success,
+                "token" => $token,
+                "massage" => 'User login successfully.'
+            ], 200);
+        }
+        else{
+            return response()->json('Unauthorized.', 401);
+        }
+    }
+}
