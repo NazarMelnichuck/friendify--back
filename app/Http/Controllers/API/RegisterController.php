@@ -20,7 +20,7 @@ class RegisterController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required',
+            'username' => 'required',
             'email' => 'required|email',
             'password' => 'required',
             'c_password' => 'required|same:password',
@@ -34,9 +34,11 @@ class RegisterController extends Controller
 
         $input = $request->all();
         $input['password'] = bcrypt($input['password']);
+
         $user = User::create($input);
         $token = $user->createToken('MyApp')->plainTextToken;
-        $success['name'] = $user->name;
+
+        $success['username'] = $user->username;
         $success['image'] = $user->image;
 
         return response()->json([
@@ -55,7 +57,7 @@ class RegisterController extends Controller
     {
         if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){
             $user = Auth::user();
-            $success['name'] = $user['name'];
+            $success['username'] = $user['username'];
             $success['email'] = $user['email'];
             $success['image'] = $user['image'];
             $token = $user->createToken('MyApp')->plainTextToken;
