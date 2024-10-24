@@ -4,10 +4,11 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
-use App\Models\FriendRequest;
+use App\Models\Friends;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class FriendController extends Controller
 {
@@ -15,13 +16,15 @@ class FriendController extends Controller
      * Display a listing of the friend requests.
      *
      * @param Request $request
-     * @return JsonResource
+     * @return AnonymousResourceCollection
      */
     public function getFriendRequests(Request $request)
     {
         $user = $request->user();
 
-        $friendRequests = $user->getFriendRequests($user->id);
+        $friendRequests = $user->receivedFriendRequests()
+            ->with('sender')
+            ->paginate(15);
 
         return UserResource::collection($friendRequests);
     }
@@ -36,9 +39,9 @@ class FriendController extends Controller
     {
         $friend_id = $request->input('friend_id');
         $user = $request->user();
-        $friend = User::findOrFail($friend_id);
+        $friend = User::query()->findOrFail($friend_id);
 
-        FriendRequest::create([
+        Friends::query()->create([
             'sender_id' => $user->id,
             'receiver_id' => $friend->id,
         ]);

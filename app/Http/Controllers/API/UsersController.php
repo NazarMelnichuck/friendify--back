@@ -18,7 +18,12 @@ class UsersController extends Controller
      */
     public function __invoke(Request $request)
     {
-        $users = User::paginate(15);
+        $current_user = $request->user();
+
+        $users = User::query()
+            ->where('id', '!=', $current_user->id)
+            ->paginate(15);
+
         return UserResource::collection($users);
     }
 }

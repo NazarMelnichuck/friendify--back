@@ -2,14 +2,10 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Http\Response;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use function Laravel\Prompts\select;
 
 class User extends Authenticatable
 {
@@ -50,22 +46,15 @@ class User extends Authenticatable
         ];
     }
 
-    public function friends()
+    public function receivedFriendRequests()
     {
-        return $this->belongsToMany(User::class, 'friend_requests', 'sender_id', 'receiver_id');
+        return $this->HasMany(Friends::class, 'receiver_id');
     }
 
-    /**
-     * Get the user's friend requests.
-     *
-     * @param int $userId
-     * @return JsonResource
-     */
-    public function getFriendRequests($userId)
+    public function friendRequestStatus($senderId)
     {
-        return $this->friends()
-            ->where('sender_id', $userId)
-            ->orWhere('receiver_id', $userId)
-            ->paginate(15);
+        return $this->hasOne(Friends::class, 'receiver_id')
+            ->where('sender_id', $senderId)
+            ->first();
     }
 }
