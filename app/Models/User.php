@@ -46,15 +46,13 @@ class User extends Authenticatable
         ];
     }
 
-    public function receivedFriendRequests()
+    public function receiver()
     {
-        return $this->HasMany(Friends::class, 'receiver_id');
+        return $this->belongsToMany(User::class, 'friends', 'receiver_id', 'sender_id');
     }
 
-    public function friendRequestStatus($senderId)
+    public function senders()
     {
-        return $this->hasOne(Friends::class, 'receiver_id')
-            ->where('sender_id', $senderId)
-            ->first();
+        return $this->belongsToMany(User::class, 'friends', 'sender_id', 'receiver_id');
     }
 }

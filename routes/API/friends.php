@@ -7,5 +7,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::controller(FriendController::class)->group(function () {
         Route::get('friends', 'getFriendRequests');
         Route::post('friends', 'sentRequest');
+        Route::post('friends/accept/{id}', 'acceptRequest');
     });
 });

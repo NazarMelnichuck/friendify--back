@@ -16,7 +16,7 @@ class UsersController extends Controller
      * @param Request $request
      * @return JsonResource
      */
-    public function __invoke(Request $request)
+    public function index(Request $request)
     {
         $current_user = $request->user();
 

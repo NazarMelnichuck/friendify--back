@@ -10,6 +10,6 @@ Route::controller(RegisterController::class)->group(function(){
     Route::post('login', 'login');
 });
 
-Route::get('users', UsersController::class)->middleware('auth:sanctum');
+Route::get('users', [UsersController::class, 'index'])->middleware('auth:sanctum');
 
 require ('API/friends.php');
