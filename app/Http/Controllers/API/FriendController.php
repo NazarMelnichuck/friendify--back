@@ -10,11 +10,21 @@ use Illuminate\Http\Request;
 
 class FriendController extends Controller
 {
+    public function getFriends(Request $request)
+    {
+        $user = $request->user();
+
+        $friends = $user->friends()->paginate(15);
+
+        return UserResource::collection($friends);
+    }
+
     public function getFriendRequests(Request $request)
     {
         $user = $request->user();
 
         $friendRequests = $user->receiver()
+            ->where('status', 'pending')
             ->paginate(15);
 
         return UserResource::collection($friendRequests);
@@ -45,7 +55,19 @@ class FriendController extends Controller
         }
 
         return response()->json([
-            'message' => 'Friend request accepted successfully.',
+            'message' => 'Friend request accepted successfully',
+            'friend_request' => $friendRequest,
+        ], 200);
+    }
+
+    public function deleteFriend(Request $request, Int $id)
+    {
+        $friendRequest = Friends::query()->where('id', $id)->firstOrFail();
+
+        $friendRequest->delete();
+
+        return response()->json([
+            'message' => 'Friend request deleted successfully',
             'friend_request' => $friendRequest,
         ], 200);
     }

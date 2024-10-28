@@ -46,6 +46,21 @@ class User extends Authenticatable
         ];
     }
 
+    public function friends()
+    {
+        // Отримуємо друзів, де користувач є відправником
+        $sentFriends = $this->belongsToMany(User::class, 'friends', 'sender_id', 'receiver_id')
+            ->wherePivot('status', 'accepted')
+            ->select('users.*', 'friends.sender_id as pivot_sender_id', 'friends.receiver_id as pivot_receiver_id', 'friends.status as pivot_status');
+
+        // Отримуємо друзів, де користувач є отримувачем
+        $receivedFriends = $this->belongsToMany(User::class, 'friends', 'receiver_id', 'sender_id')
+            ->wherePivot('status', 'accepted')
+            ->select('users.*', 'friends.sender_id as pivot_sender_id', 'friends.receiver_id as pivot_receiver_id', 'friends.status as pivot_status');
+
+        return $sentFriends->unionAll($receivedFriends);
+    }
+
     public function receiver()
     {
         return $this->belongsToMany(User::class, 'friends', 'receiver_id', 'sender_id');
