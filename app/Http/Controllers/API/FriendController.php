@@ -60,6 +60,18 @@ class FriendController extends Controller
         ], 200);
     }
 
+    public function dismissRequest(Request $request, Int $id)
+    {
+        $friendRequest = Friends::query()->where('id', $id)->firstOrFail();
+
+        $friendRequest->delete();
+
+        return response()->json([
+            'message' => 'Friend request dismissed successfully',
+            'friend_request' => $friendRequest,
+        ], 200);
+    }
+
     public function deleteFriend(Request $request, Int $id)
     {
         $friendRequest = Friends::query()->where('id', $id)->firstOrFail();

@@ -10,12 +10,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class UsersController extends Controller
 {
-    /**
-     * Display a listing of the user resource.
-     *
-     * @param Request $request
-     * @return JsonResource
-     */
     public function index(Request $request)
     {
         $current_user = $request->user();
@@ -25,5 +19,10 @@ class UsersController extends Controller
             ->paginate(15);
 
         return UserResource::collection($users);
+    }
+
+    public function getMe()
+    {
+        return new UserResource(auth()->user());
     }
 }

@@ -11,5 +11,6 @@ Route::controller(RegisterController::class)->group(function(){
 });
 
 Route::get('users', [UsersController::class, 'index'])->middleware('auth:sanctum');
+Route::get('/me', [UsersController::class, 'getMe'])->middleware('auth:sanctum');
 
 require ('API/friends.php');
