@@ -19,11 +19,22 @@ class FriendController extends Controller
         return UserResource::collection($friends);
     }
 
-    public function getFriendRequests(Request $request)
+    public function getFriendInvites(Request $request)
     {
         $user = $request->user();
 
         $friendRequests = $user->receiver()
+            ->where('status', 'pending')
+            ->paginate(15);
+
+        return UserResource::collection($friendRequests);
+    }
+
+    public function getFriendRequests(Request $request)
+    {
+        $user = $request->user();
+
+        $friendRequests = $user->senders()
             ->where('status', 'pending')
             ->paginate(15);
 
