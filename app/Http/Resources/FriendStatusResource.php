@@ -17,6 +17,7 @@ class FriendStatusResource extends JsonResource
         return [
             'id' => $this->id,
             'status' => $this->status,
+            'is_sender' => $this->sender_id === $request->user()->id,
         ];
     }
 }
