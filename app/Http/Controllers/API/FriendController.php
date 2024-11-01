@@ -13,8 +13,18 @@ class FriendController extends Controller
     public function getFriends(Request $request)
     {
         $user = $request->user();
+        $searchTerm = $request->query('q');
 
-        $friends = $user->friends()->paginate(15);
+        $query = $user->friends()->wherePivot('status', 'accepted');
+
+        if ($searchTerm) {
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where('username', 'LIKE', "%{$searchTerm}%")
+                    ->orWhere('email', 'LIKE', "%{$searchTerm}%");
+            });
+        }
+
+        $friends = $query->paginate(15);
 
         return UserResource::collection($friends);
     }
@@ -22,10 +32,19 @@ class FriendController extends Controller
     public function getFriendInvites(Request $request)
     {
         $user = $request->user();
+        $searchTerm = $request->query('q');
 
         $friendRequests = $user->receiver()
-            ->where('status', 'pending')
-            ->paginate(15);
+            ->where('status', 'pending');
+
+        if ($friendRequests) {
+            $friendRequests->where(function ($q) use ($searchTerm) {
+                $q->where('username', 'LIKE', "%{$searchTerm}%")
+                    ->orWhere('email', 'LIKE', "%{$searchTerm}%");
+            });
+        }
+
+        $friendRequests = $friendRequests->paginate(15);
 
         return UserResource::collection($friendRequests);
     }
@@ -33,10 +52,19 @@ class FriendController extends Controller
     public function getFriendRequests(Request $request)
     {
         $user = $request->user();
+        $searchTerm = $request->query('q');
 
         $friendRequests = $user->senders()
-            ->where('status', 'pending')
-            ->paginate(15);
+            ->where('status', 'pending');
+
+        if ($friendRequests) {
+            $friendRequests->where(function ($q) use ($searchTerm) {
+                $q->where('username', 'LIKE', "%{$searchTerm}%")
+                    ->orWhere('email', 'LIKE', "%{$searchTerm}%");
+            });
+        }
+
+        $friendRequests = $friendRequests->paginate(15);
 
         return UserResource::collection($friendRequests);
     }
