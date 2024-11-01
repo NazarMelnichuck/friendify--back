@@ -13,10 +13,19 @@ class UsersController extends Controller
     public function index(Request $request)
     {
         $current_user = $request->user();
+        $searchTerm = $request->query('q');
 
-        $users = User::query()
-            ->where('id', '!=', $current_user->id)
-            ->paginate(15);
+        $query = User::query()
+            ->where('id', '!=', $current_user->id);
+
+        if ($searchTerm) {
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where('username', 'LIKE', "%{$searchTerm}%")
+                    ->orWhere('email', 'LIKE', "%{$searchTerm}%");
+            });
+        }
+
+        $users = $query->paginate(15);
 
         return UserResource::collection($users);
     }
