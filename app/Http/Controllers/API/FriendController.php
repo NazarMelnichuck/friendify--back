@@ -37,19 +37,20 @@ class FriendController extends Controller
         $user = $request->user();
         $searchTerm = $request->query('q');
 
-        $friendRequests = $user->receiver()
-            ->where('status', 'pending');
+        $invitesQuery = $user->receiver();
 
-        if ($friendRequests) {
-            $friendRequests->where(function ($q) use ($searchTerm) {
+        if ($searchTerm) {
+            $invitesQuery->where(function ($q) use ($searchTerm) {
                 $q->where('username', 'LIKE', "%{$searchTerm}%")
                     ->orWhere('email', 'LIKE', "%{$searchTerm}%");
             });
         }
 
-        $friendRequests = $friendRequests->paginate(15);
+        $invitesQuery->orderBy('friend_created_at', 'desc');
 
-        return UserResource::collection($friendRequests);
+        $invites = $invitesQuery->paginate(15);
+
+        return UserResource::collection($invites);
     }
 
     public function getFriendRequests(Request $request)
