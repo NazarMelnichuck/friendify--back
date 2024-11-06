@@ -16,23 +16,14 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $friendStatus = Friends::query()
-            ->where(function ($query) {
-                $query->where('sender_id', $this->resource->id)
-                    ->orWhere('receiver_id', $this->resource->id);
-            })
-            ->where(function ($query) use ($request) {
-                $query->where('sender_id', $request->user()->id)
-                    ->orWhere('receiver_id', $request->user()->id);
-            })
-            ->first();
+        $friendStatus = (new FriendStatusResource($this))->resolve($request);
 
         return [
             'id' => $this->id,
             'username' => $this->username,
             'email' => $this->email,
             'image' => $this->image,
-            'friend_status' => FriendStatusResource::make($friendStatus),
+            'friend_status' => $friendStatus,
         ];
     }
 }

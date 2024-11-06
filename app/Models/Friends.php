@@ -10,24 +10,9 @@ class Friends extends Model
 {
     use HasApiTokens;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
-        'sender_id',
-        'receiver_id',
-        'status',
+        'user_id',
+        'friend_id',
     ];
 
-    public function sender(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function receiver(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 }

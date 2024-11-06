@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\FriendRequests;
+use App\Models\Friends;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,14 +12,58 @@ class FriendStatusResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
-    public function toArray(Request $request): array
+    public function toArray(Request $request): ?array
     {
-        return [
-            'id' => $this->id,
-            'status' => $this->status,
-            'is_sender' => $this->sender_id === $request->user()->id,
-        ];
+
+        // Перевіряємо, чи є користувачі друзями
+        $friend = Friends::query()->where(function ($query) use ($request) {
+            $query->where('user_id', $this->id)
+                ->where('friend_id', $request->user()->id);
+        })
+            ->orWhere(function ($query) use ($request) {
+                $query->where('user_id', $request->user()->id)
+                    ->where('friend_id', $this->id);
+            })
+            ->first();
+
+        // Визначаємо статус дружби
+        if ($friend) {
+            return [
+                'id' => $friend->id,
+                'status' => 'accepted',
+                'is_sender' => null,
+            ];
+        }
+
+        // Якщо немає дружби, перевіряємо наявність дружнього запиту
+        $friendRequest = FriendRequests::query()
+            ->where(function ($query) {
+                $query->where('sender_id', $this->id)
+                    ->orWhere('receiver_id', $this->id);
+            })
+            ->where(function ($query) use ($request) {
+                $query->where('sender_id', $request->user()->id)
+                    ->orWhere('receiver_id', $request->user()->id);
+            })
+            ->first();
+
+        // Якщо дружній запит існує
+        if ($friendRequest) {
+            return [
+                'id' => $friendRequest->id,
+                'status' => 'pending',
+                'is_sender' => $friendRequest->sender_id === $request->user()->id,
+            ];
+        }
+
+        return null;
+    }
+
+    public function resolve($request = null)
+    {
+        $data = $this->toArray($request);
+        return $data ?: null;
     }
 }

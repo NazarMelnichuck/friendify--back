@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Friends;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FriendController extends Controller
 {
@@ -15,16 +16,32 @@ class FriendController extends Controller
         $user = $request->user();
         $searchTerm = $request->query('q');
 
-        $query = $user->friends()->wherePivot('status', 'accepted');
+        // Перший підзапит для друзів, де користувач є відправником
+        $friendsQuery1 = DB::table('users')
+            ->join('friends', 'users.id', '=', 'friends.receiver_id')
+            ->where('friends.sender_id', $user->id)
+            ->where('friends.status', 'accepted')
+            ->select('users.*', 'friends.updated_at as friend_updated_at');
 
-        if ($searchTerm) {
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('username', 'LIKE', "%{$searchTerm}%")
-                    ->orWhere('email', 'LIKE', "%{$searchTerm}%");
-            });
-        }
+        // Другий підзапит для друзів, де користувач є отримувачем
+        $friendsQuery2 = DB::table('users')
+            ->join('friends', 'users.id', '=', 'friends.sender_id')
+            ->where('friends.receiver_id', $user->id)
+            ->where('friends.status', 'accepted')
+            ->select('users.*', 'friends.updated_at as friend_updated_at');
 
-        $friends = $query->paginate(15);
+        // Об'єднуємо обидва підзапити
+        $friends = DB::table(DB::raw("({$friendsQuery1->toSql()} UNION ALL {$friendsQuery2->toSql()}) as friends_union"))
+            ->mergeBindings($friendsQuery1) // Потрібно для коректного злиття запитів
+            ->mergeBindings($friendsQuery2)
+            ->when($searchTerm, function ($query) use ($searchTerm) {
+                $query->where(function ($q) use ($searchTerm) {
+                    $q->where('username', 'LIKE', "%{$searchTerm}%")
+                        ->orWhere('email', 'LIKE', "%{$searchTerm}%");
+                });
+            })
+            ->orderBy('friend_updated_at', 'desc') // Сортуємо за `friend_updated_at`
+            ->paginate(15);
 
         return UserResource::collection($friends);
     }
