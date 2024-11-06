@@ -69,6 +69,6 @@ class User extends Authenticatable
     public function senders()
     {
         return $this->belongsToMany(User::class, 'friend_requests', 'sender_id', 'receiver_id')
-            ->withPivot('created_at');
+            ->select('friend_requests.created_at as friend_created_at');
     }
 }
