@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\FriendRequests;
 use App\Models\Friends;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class FriendController extends Controller
         $user = $request->user();
         $friend = User::query()->findOrFail($friend_id);
 
-        Friends::query()->create([
+        FriendRequests::query()->create([
             'sender_id' => $user->id,
             'receiver_id' => $friend->id,
         ]);
@@ -90,13 +91,16 @@ class FriendController extends Controller
 
     public function acceptRequest(Request $request, Int $id)
     {
-        $friendRequest = Friends::query()->where('id', $id)->firstOrFail();
+        $friendRequest = FriendRequests::query()->where('id', $id)->firstOrFail();
 
-        if ($friendRequest->status !== 'accepted') {
-            $friendRequest->update([
-                'status' => 'accepted',
+        DB::transaction(function () use ($friendRequest) {
+            Friends::query()->create([
+                'user_id' => $friendRequest->sender_id,
+                'friend_id' => $friendRequest->receiver_id,
             ]);
-        }
+
+            $friendRequest->delete();
+        });
 
         return response()->json([
             'message' => 'Friend request accepted successfully',
@@ -106,7 +110,7 @@ class FriendController extends Controller
 
     public function dismissRequest(Request $request, Int $id)
     {
-        $friendRequest = Friends::query()->where('id', $id)->firstOrFail();
+        $friendRequest = FriendRequests::query()->where('id', $id)->firstOrFail();
 
         $friendRequest->delete();
 
