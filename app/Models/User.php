@@ -48,17 +48,16 @@ class User extends Authenticatable
 
     public function friends()
     {
-        // Отримуємо друзів, де користувач є відправником
-        $sentFriends = $this->belongsToMany(User::class, 'friends', 'sender_id', 'receiver_id')
-            ->wherePivot('status', 'accepted')
-            ->select('users.*', 'friends.sender_id as pivot_sender_id', 'friends.receiver_id as pivot_receiver_id', 'friends.status as pivot_status');
+        // Отримуємо друзів, де користувач є ініціатором дружби (відправник запиту)
+        $initiatedFriendships = $this->belongsToMany(User::class, 'friends', 'user_id', 'friend_id')
+            ->select('users.*', 'friends.created_at as friend_created_at', 'friends.user_id as pivot_user_id', 'friends.friend_id as pivot_friend_id');
 
-        // Отримуємо друзів, де користувач є отримувачем
-        $receivedFriends = $this->belongsToMany(User::class, 'friends', 'receiver_id', 'sender_id')
-            ->wherePivot('status', 'accepted')
-            ->select('users.*', 'friends.sender_id as pivot_sender_id', 'friends.receiver_id as pivot_receiver_id', 'friends.status as pivot_status');
+        // Отримуємо друзів, де користувач є одержувачем дружби (отримувач запиту)
+        $receivedFriendships = $this->belongsToMany(User::class, 'friends', 'friend_id', 'user_id')
+            ->select('users.*', 'friends.created_at as friend_created_at', 'friends.friend_id as pivot_friend_id', 'friends.user_id as pivot_user_id');
 
-        return $sentFriends->unionAll($receivedFriends);
+        // Об'єднуємо обидва запити для отримання всіх дружніх зв'язків користувача
+        return $initiatedFriendships->union($receivedFriendships);
     }
 
     public function receiver()
