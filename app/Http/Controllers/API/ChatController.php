@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ChatResource;
+use App\Http\Resources\MessageResource;
 use App\Models\Chat\Chat;
 use App\Models\Chat\Message;
 use Illuminate\Http\Request;
@@ -26,25 +28,38 @@ class ChatController extends Controller
     }
 
     // Get all chats for a specific user
-    public function getChats($userId)
+    public function getChats(Request $request)
     {
-        $chats = Chat::with(['user1', 'user2', 'lastMessage'])
-            ->where('user_1_id', $userId)
+        $userId = $request->user()->id;
+
+//        $chats = Chat::with(['user1', 'user2', 'lastMessage'])
+//            ->where('user_1_id', $userId)
+//            ->orWhere('user_2_id', $userId)
+//            ->get();
+
+        $chats = Chat::query()->where('user_1_id', $userId)
             ->orWhere('user_2_id', $userId)
             ->get();
 
-        return response()->json($chats);
+        $response = ChatResource::collection($chats);
+
+        return response()->json([
+            'data' => $response,
+        ]);
     }
 
     // Get all messages for a specific chat
     public function getMessages($chatId)
     {
         $messages = Message::query()->where('chat_id', $chatId)
-            ->with('user', 'recipient')
             ->orderBy('created_at', 'asc')
             ->get();
 
-        return response()->json($messages);
+        $response = MessageResource::collection($messages);
+
+        return response()->json([
+            'data' => $response,
+        ]);
     }
 
     // Create a new message
