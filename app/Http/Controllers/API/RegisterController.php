@@ -57,6 +57,7 @@ class RegisterController extends Controller
     {
         if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){
             $user = Auth::user();
+            $success['id'] = $user['id'];
             $success['username'] = $user['username'];
             $success['email'] = $user['email'];
             $success['image'] = $user['image'];

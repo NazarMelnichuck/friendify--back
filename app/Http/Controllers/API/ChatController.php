@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Events\SentMessageEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ChatResource;
 use App\Http\Resources\MessageResource;
+use App\Http\Resources\UserResource;
 use App\Models\Chat\Chat;
 use App\Models\Chat\Message;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
@@ -51,14 +54,21 @@ class ChatController extends Controller
     // Get all messages for a specific chat
     public function getMessages($chatId)
     {
-        $messages = Message::query()->where('chat_id', $chatId)
+        $messages = Message::query()
+            ->where('chat_id', $chatId)
             ->orderBy('created_at', 'asc')
             ->get();
 
         $response = MessageResource::collection($messages);
 
+        $chat = Chat::query()->findOrFail($chatId);
+
+        $friend_id = $chat->user_1_id == auth()->id() ? $chat->user_2_id : $chat->user_1_id;
+        $friend = User::query()->findOrFail($friend_id);
+
         return response()->json([
             'data' => $response,
+            'friend' => new UserResource($friend),
         ]);
     }
 
@@ -67,19 +77,19 @@ class ChatController extends Controller
     {
         $validated = $request->validate([
             'content' => 'required|string',
-            'recipient_id' => 'required|exists:users,id',
         ]);
 
         $message = Message::query()->create([
             'chat_id' => $chatId,
-            'user_id' => auth()->id(), // поточний користувач
-            'recipient_id' => $validated['recipient_id'],
+            'user_id' => auth()->id(),
             'content' => $validated['content'],
         ]);
 
         $chat = Chat::query()->find($chatId);
         $chat->last_message_id = $message->id;
         $chat->save();
+
+        event(new SentMessageEvent($chatId, new MessageResource($message)));
 
         return response()->json($message, 201);
     }

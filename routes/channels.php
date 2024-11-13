@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Broadcast;
+use App\Broadcasting\ChatChannel;
 
-Broadcast::private('chat.{chatId}', function ($user, $chatId) {
-    return $user->id === $chatId;
-});
+Broadcast::channel('chat.{chatId}', ChatChannel::class);
