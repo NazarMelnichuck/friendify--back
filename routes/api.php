@@ -1,8 +1,10 @@
 <?php
 
+use App\Events\UserOnlineEvent;
 use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\UsersController;
 use App\Http\Controllers\API\FriendController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(RegisterController::class)->group(function(){
