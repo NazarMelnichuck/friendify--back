@@ -14,5 +14,4 @@ class Friends extends Model
         'user_id',
         'friend_id',
     ];
-
 }

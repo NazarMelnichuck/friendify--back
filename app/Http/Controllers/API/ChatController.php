@@ -52,44 +52,64 @@ class ChatController extends Controller
     }
 
     // Get all messages for a specific chat
-    public function getMessages($chatId)
+    public function getMessages($username)
     {
+        $current_user = User::query()->findOrFail(auth()->id());
+        $friend = User::query()->where('username', $username)->first();
+
+        $chat_id = Chat::query()
+            ->where(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $current_user->id)
+                    ->where('user_2_id', $friend->id);
+            })
+            ->orWhere(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $friend->id)
+                    ->where('user_2_id', $current_user->id);
+            })
+            ->value('id');
+
         $messages = Message::query()
-            ->where('chat_id', $chatId)
+            ->where('chat_id', $chat_id)
             ->orderBy('created_at', 'asc')
             ->get();
 
         $response = MessageResource::collection($messages);
 
-        $chat = Chat::query()->findOrFail($chatId);
-
-        $friend_id = $chat->user_1_id == auth()->id() ? $chat->user_2_id : $chat->user_1_id;
-        $friend = User::query()->findOrFail($friend_id);
-
         return response()->json([
             'data' => $response,
             'friend' => new UserResource($friend),
+            'chat_id' => $chat_id,
         ]);
     }
 
     // Create a new message
-    public function createMessage(Request $request, $chatId)
+    public function createMessage(Request $request, $chat_id)
     {
         $validated = $request->validate([
             'content' => 'required|string',
+            'friend_id' => 'required|exists:users,id',
         ]);
 
+        if ($chat_id === null) {
+            Chat::query()->create([
+                'chat_id' => $chat_id,
+                'user_1_id' => auth()->id(),
+                'user_2_id' => $validated['friend_id'],
+                'content' => $validated['content'],
+            ]);
+        }
+
         $message = Message::query()->create([
-            'chat_id' => $chatId,
+            'chat_id' => $chat_id,
             'user_id' => auth()->id(),
             'content' => $validated['content'],
         ]);
 
-        $chat = Chat::query()->find($chatId);
+        $chat = Chat::query()->find($chat_id);
         $chat->last_message_id = $message->id;
         $chat->save();
 
-        event(new SentMessageEvent($chatId, new MessageResource($message)));
+        event(new SentMessageEvent($chat_id, new MessageResource($message)));
 
         return response()->json($message, 201);
     }
