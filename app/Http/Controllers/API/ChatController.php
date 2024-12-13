@@ -10,6 +10,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Chat\Chat;
 use App\Models\Chat\Message;
 use App\Models\User;
+use App\Notifications\NewMessageNotification;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
@@ -83,32 +84,41 @@ class ChatController extends Controller
     }
 
     // Create a new message
-    public function createMessage(Request $request, $chat_id)
+    public function createMessage(Request $request, $chat_id = null)
     {
         $validated = $request->validate([
             'content' => 'required|string',
             'friend_id' => 'required|exists:users,id',
         ]);
 
+        // Якщо чат ще не створено, створюємо новий
         if ($chat_id === null) {
-            Chat::query()->create([
-                'chat_id' => $chat_id,
+            $chat = Chat::query()->create([
                 'user_1_id' => auth()->id(),
                 'user_2_id' => $validated['friend_id'],
-                'content' => $validated['content'],
             ]);
+            $chat_id = $chat->id;
         }
 
+        // Створюємо повідомлення
         $message = Message::query()->create([
             'chat_id' => $chat_id,
             'user_id' => auth()->id(),
             'content' => $validated['content'],
         ]);
 
+        // Оновлюємо останнє повідомлення у чаті
         $chat = Chat::query()->find($chat_id);
         $chat->last_message_id = $message->id;
         $chat->save();
 
+        // Отримуємо друга для сповіщення
+        $friend = User::query()->find($validated['friend_id']);
+
+        // Відправляємо сповіщення
+        $friend->notify(new NewMessageNotification($message));
+
+        // Відправляємо бродкаст подію
         event(new SentMessageEvent($chat_id, new MessageResource($message)));
 
         return response()->json($message, 201);
