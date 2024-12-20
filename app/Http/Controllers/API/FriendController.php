@@ -81,12 +81,15 @@ class FriendController extends Controller
         $user = $request->user();
         $friend = User::query()->findOrFail($friend_id);
 
-        FriendRequests::query()->create([
+        $friendRequest = FriendRequests::query()->create([
             'sender_id' => $user->id,
             'receiver_id' => $friend->id,
         ]);
 
-        return response()->json(['message' => 'Friend request sent']);
+        return response()->json([
+            'message' => 'Friend request sent successfully',
+            'friend_request' => $friendRequest,
+        ], 200);
     }
 
     public function acceptRequest(Request $request, Int $id)
