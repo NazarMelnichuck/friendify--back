@@ -17,3 +17,4 @@ Route::get('/me', [UsersController::class, 'getMe'])->middleware('auth:sanctum')
 
 require ('API/friends.php');
 require ('API/chat.php');
+require ('API/post.php');

@@ -34,6 +34,9 @@ RUN chown -R hostuser:hostgroup /var/www
 # Встановлення залежностей Laravel
 RUN composer install
 
+RUN echo "upload_max_filesize = 50M" >> /usr/local/etc/php/conf.d/uploads.ini
+RUN echo "post_max_size = 50M" >> /usr/local/etc/php/conf.d/uploads.ini
+
 # Вказівка портів для бекенда
 EXPOSE 8000 6001
 
