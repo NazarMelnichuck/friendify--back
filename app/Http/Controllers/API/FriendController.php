@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\FriendRequests;
 use App\Models\Friends;
 use App\Models\User;
+use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -96,6 +97,9 @@ class FriendController extends Controller
     {
         $friendRequest = FriendRequests::query()->where('id', $id)->firstOrFail();
 
+        $senderId = $friendRequest->sender_id;
+        $receiverId = $friendRequest->receiver_id;
+
         DB::transaction(function () use ($friendRequest) {
             Friends::query()->create([
                 'user_id' => $friendRequest->sender_id,
@@ -104,6 +108,9 @@ class FriendController extends Controller
 
             $friendRequest->delete();
         });
+
+        $chatService = new ChatService();
+        $chatService->createChatIfNotExists($senderId, $receiverId);
 
         return response()->json([
             'message' => 'Friend request accepted successfully',
