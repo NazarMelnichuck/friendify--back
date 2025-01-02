@@ -27,9 +27,25 @@ class RegisterController extends Controller
         ]);
 
         if($validator->fails()){
-            return response()->json(["errors" => [
-                "message" => $validator->errors()
-            ]], 404);
+            return response()->json([
+                "errors" => $validator->errors()
+            ], 404);
+        }
+
+        $errors = [];
+
+        if (User::query()->where('email', $request->email)->exists()) {
+            $errors['email'] = "This email is already registered.";
+        }
+
+        if (User::where('username', $request->username)->exists()) {
+            $errors['username'] = "This username is already taken.";
+        }
+
+        if (!empty($errors)) {
+            return response()->json([
+                "errors" => $errors
+            ], 409);
         }
 
         $input = $request->all();
