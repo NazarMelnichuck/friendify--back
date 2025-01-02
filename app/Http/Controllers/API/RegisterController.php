@@ -55,6 +55,14 @@ class RegisterController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
+        $userExists = User::query()->where('email', $request->email)->first();
+
+        if(!$userExists){
+            return response()->json([
+                "message" => 'User not found'
+            ], 404);
+        }
+
         if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){
             $user = Auth::user();
             $success['id'] = $user['id'];
@@ -66,11 +74,13 @@ class RegisterController extends Controller
             return response()->json([
                 "user" => $success,
                 "token" => $token,
-                "massage" => 'User login successfully.'
+                "message" => 'User login successfully.'
             ], 200);
         }
         else{
-            return response()->json('Unauthorized.', 401);
+            return response()->json([
+                "message" => 'Incorrect email or password'
+            ], 401);
         }
     }
 }
