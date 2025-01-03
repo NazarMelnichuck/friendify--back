@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\FriendStatusResource;
 use App\Http\Resources\UserResource;
 use App\Models\FriendRequests;
 use App\Models\Friends;
@@ -139,6 +140,14 @@ class FriendController extends Controller
         return response()->json([
             'message' => 'Friend request deleted successfully',
             'friend_request' => $friendRequest,
+        ], 200);
+    }
+
+    public function getFriendStatus(Request $request, Int $id)
+    {
+        $user = User::query()->findOrFail($id);
+        return response()->json([
+            'friend_status' => (new FriendStatusResource($user))->resolve($request),
         ], 200);
     }
 }

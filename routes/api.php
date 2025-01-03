@@ -12,9 +12,7 @@ Route::controller(RegisterController::class)->group(function(){
     Route::post('login', 'login');
 });
 
-Route::get('users', [UsersController::class, 'index'])->middleware('auth:sanctum');
-Route::get('/me', [UsersController::class, 'getMe'])->middleware('auth:sanctum');
-
+require ('API/user.php');
 require ('API/friends.php');
 require ('API/chat.php');
 require ('API/post.php');

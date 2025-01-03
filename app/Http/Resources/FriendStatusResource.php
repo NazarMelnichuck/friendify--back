@@ -16,7 +16,6 @@ class FriendStatusResource extends JsonResource
      */
     public function toArray(Request $request): ?array
     {
-
         // Перевіряємо, чи є користувачі друзями
         $friend = Friends::query()->where(function ($query) use ($request) {
             $query->where('user_id', $this->id)

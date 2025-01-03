@@ -12,5 +12,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('friends/accept/{id}', 'acceptRequest');
         Route::delete('friends/dismiss/{id}', 'dismissRequest');
         Route::delete('friends/{id}', 'deleteFriend');
+        Route::get('friends/status/{id}', 'getFriendStatus');
     });
 });
