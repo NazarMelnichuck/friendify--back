@@ -86,6 +86,7 @@ class RegisterController extends Controller
             $success['email'] = $user['email'];
             $success['image'] = $user['image'];
             $token = $user->createToken('MyApp')->plainTextToken;
+            $request->session()->regenerate();
 
             return response()->json([
                 "user" => $success,
