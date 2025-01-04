@@ -27,7 +27,8 @@ class ProfileUserResource extends JsonResource
                 "email" => $this->email,
                 "work" => $this->work,
                 "birthday" => $this->birthday,
-            ]
+            ],
+            "friend_status" => (new FriendStatusResource($this->resource))->resolve($request),
         ];
     }
 }

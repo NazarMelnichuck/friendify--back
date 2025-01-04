@@ -57,7 +57,11 @@ class FriendStatusResource extends JsonResource
             ];
         }
 
-        return null;
+        return [
+            'id' => null,
+            'status' => 'not_friend',
+            'is_sender' => null,
+        ];
     }
 
     public function resolve($request = null)
