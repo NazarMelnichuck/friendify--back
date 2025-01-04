@@ -90,7 +90,7 @@ class FriendController extends Controller
 
         return response()->json([
             'message' => 'Friend request sent successfully',
-            'friend_request' => $friendRequest,
+            'friend_status' => $friendRequest,
         ], 200);
     }
 
@@ -101,21 +101,30 @@ class FriendController extends Controller
         $senderId = $friendRequest->sender_id;
         $receiverId = $friendRequest->receiver_id;
 
-        DB::transaction(function () use ($friendRequest) {
-            Friends::query()->create([
-                'user_id' => $friendRequest->sender_id,
-                'friend_id' => $friendRequest->receiver_id,
-            ]);
+        $friend = null;
 
-            $friendRequest->delete();
-        });
+//        DB::transaction(function () use ($friendRequest) {
+//            $friend = Friends::query()->create([
+//                'user_id' => $friendRequest->sender_id,
+//                'friend_id' => $friendRequest->receiver_id,
+//            ]);
+//
+//            $friendRequest->delete();
+//        });
+
+        $friend = Friends::query()->create([
+            'user_id' => $friendRequest->sender_id,
+            'friend_id' => $friendRequest->receiver_id,
+        ]);
+
+        $friendRequest->delete();
 
         $chatService = new ChatService();
         $chatService->createChatIfNotExists($senderId, $receiverId);
 
         return response()->json([
             'message' => 'Friend request accepted successfully',
-            'friend_request' => $friendRequest,
+            'friend_status' => $friend,
         ], 200);
     }
 
@@ -127,7 +136,7 @@ class FriendController extends Controller
 
         return response()->json([
             'message' => 'Friend request dismissed successfully',
-            'friend_request' => $friendRequest,
+            'friend_status' => $friendRequest,
         ], 200);
     }
 
@@ -139,7 +148,7 @@ class FriendController extends Controller
 
         return response()->json([
             'message' => 'Friend request deleted successfully',
-            'friend_request' => $friendRequest,
+            'friend_status' => $friendRequest,
         ], 200);
     }
 
