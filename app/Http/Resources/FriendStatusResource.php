@@ -12,10 +12,14 @@ class FriendStatusResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed> | null
      */
     public function toArray(Request $request): ?array
     {
+        if ($request->user()->id === $this->id) {
+            return null;
+        }
+
         // Перевіряємо, чи є користувачі друзями
         $friend = Friends::query()->where(function ($query) use ($request) {
             $query->where('user_id', $this->id)
