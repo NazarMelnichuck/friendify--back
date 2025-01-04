@@ -4,6 +4,7 @@ namespace App\Broadcasting;
 
 use App\Models\Chat\Chat;
 use App\Models\User;
+use Laravel\Reverb\Loggers\Log;
 
 class ChatChannel
 {
@@ -20,6 +21,11 @@ class ChatChannel
      */
     public function join(User $user, int $chatId): bool
     {
+
+        if (!auth()->check()) {
+            return false;
+        }
+
         $chat = Chat::query()->find($chatId);
 
         if (!$chat) {

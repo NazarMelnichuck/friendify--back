@@ -19,10 +19,6 @@ class OnlineChannel
      */
     public function join(User $user)
     {
-        if (auth()->check()) {
-            return $user->id;
-        } else {
-            return false;
-        }
+        return (int) $user->id;
     }
 }
