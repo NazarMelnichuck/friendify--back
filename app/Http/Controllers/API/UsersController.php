@@ -7,6 +7,7 @@ use App\Http\Resources\ProfileUserResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class UsersController extends Controller
 {
@@ -32,7 +33,7 @@ class UsersController extends Controller
 
     public function getMe()
     {
-        return new UserResource(auth()->user());
+        return new ProfileUserResource(auth()->user());
     }
 
     public function getUser(Request $request, int $id)
@@ -48,5 +49,50 @@ class UsersController extends Controller
             return response()->json(['message' => 'User not found'], 404);
         }
         return new ProfileUserResource(auth()->user());
+    }
+
+    public function updateProfile()
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json(['message' => 'User not found'], 404);
+        }
+
+        if (request()->hasFile('image')) {
+            $image = request()->file('image');
+
+            request()->validate([
+                'image' => 'image|max:3000',
+            ], [
+                'image.max' => 'The image may not be greater than 3 MB.'
+            ]);
+
+            $filePath = $image->store('uploads', 'public');
+
+            $user->update([
+                'image' => $filePath,
+            ]);
+        } else {
+            if ($user->image) {
+                Storage::disk('public')->delete($user->image);
+            }
+
+            $user->update([
+                'image' => null,
+            ]);
+        }
+
+        if (request()->has('birthday')) {
+            $date = \Carbon\Carbon::parse(request("birthday"))->toIso8601String();
+
+            $user->update([
+                'birthday' => $date,
+            ]);
+        }
+
+        $user->update(request()->except('image', 'birthday'));
+
+        return new ProfileUserResource($user);
     }
 }
