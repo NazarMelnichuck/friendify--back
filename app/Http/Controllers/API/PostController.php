@@ -14,8 +14,31 @@ class PostController extends Controller
     {
         $user = $request->user();
 
+        $my = $request->query('my');
+        $user_id = $request->query('user_id');
+
         $friendIds = $user->friends()->pluck('pivot_friend_id');
         $friendIds[] = $user->id;
+
+        if ($my === "true") {
+            $posts = Post::query()
+                ->where('user_id', $user->id)
+                ->with('user')
+                ->orderBy('created_at', 'desc')
+                ->paginate(15);
+
+            return PostResource::collection($posts);
+        }
+
+        if ($user_id) {
+            $posts = Post::query()
+                ->where('user_id', $user_id)
+                ->with('user')
+                ->orderBy('created_at', 'desc')
+                ->paginate(15);
+
+            return PostResource::collection($posts);
+        }
 
         $posts = Post::query()
             ->whereIn('user_id', $friendIds)
