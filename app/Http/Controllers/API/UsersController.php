@@ -7,6 +7,7 @@ use App\Http\Resources\ProfileUserResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class UsersController extends Controller
@@ -33,7 +34,10 @@ class UsersController extends Controller
 
     public function getMe()
     {
-        return new ProfileUserResource(auth()->user());
+        return [
+            'data' => new ProfileUserResource(auth()->user()),
+            'token' => Auth::user()->tokens()->first()?->token
+        ];
     }
 
     public function getUser(Request $request, int $id)
