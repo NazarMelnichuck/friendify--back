@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ProfileUserResource;
 use Illuminate\Http\Request;
 use App\Http\Controllers\API\BaseController as BaseController;
 use App\Models\User;
@@ -81,15 +82,11 @@ class RegisterController extends Controller
 
         if(Auth::attempt(['email' => $request->email, 'password' => $request->password], true)){
             $user = Auth::user();
-            $success['id'] = $user['id'];
-            $success['username'] = $user['username'];
-            $success['email'] = $user['email'];
-            $success['image'] = $user['image'];
             $token = $user->createToken('MyApp')->plainTextToken;
             $request->session()->regenerate();
 
             return response()->json([
-                "user" => $success,
+                "user" => ProfileUserResource::make($user),
                 "token" => $token,
                 "message" => 'User login successfully.'
             ], 200);
