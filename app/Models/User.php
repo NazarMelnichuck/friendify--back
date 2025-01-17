@@ -79,4 +79,9 @@ class User extends Authenticatable
         return $this->belongsToMany(User::class, 'friend_requests', 'sender_id', 'receiver_id')
             ->select('friend_requests.created_at as friend_created_at');
     }
+
+    public function receivesBroadcastNotificationsOn(): string
+    {
+        return 'users.'.$this->id;
+    }
 }

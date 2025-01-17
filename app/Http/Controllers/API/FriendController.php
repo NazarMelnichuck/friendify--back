@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\FriendNotificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FriendStatusResource;
 use App\Http\Resources\UserResource;
 use App\Models\FriendRequests;
 use App\Models\Friends;
 use App\Models\User;
+use App\Notifications\FriendNotification;
 use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +84,8 @@ class FriendController extends Controller
         $friend_id = $request->input('friend_id');
         $user = $request->user();
         $friend = User::query()->findOrFail($friend_id);
+
+        $friend->notify(new FriendNotification($user, FriendNotificationType::NEW_REQUEST));
 
         $friendRequest = FriendRequests::query()->create([
             'sender_id' => $user->id,
