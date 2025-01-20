@@ -14,4 +14,12 @@ class Friends extends Model
         'user_id',
         'friend_id',
     ];
+
+    public function getFriendByUserId($userId)
+    {
+        return self::query()
+            ->where('user_id', $userId)
+            ->orWhere('friend_id', $userId)
+            ->first();
+    }
 }
