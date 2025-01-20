@@ -105,6 +105,9 @@ class FriendController extends Controller
         $senderId = $friendRequest->sender_id;
         $receiverId = $friendRequest->receiver_id;
 
+        $senderUser = User::query()->findOrFail($senderId);
+        $receiverUser = User::query()->findOrFail($receiverId);
+
         $friend = null;
 
 //        DB::transaction(function () use ($friendRequest) {
@@ -125,6 +128,9 @@ class FriendController extends Controller
 
         $chatService = new ChatService();
         $chatService->createChatIfNotExists($senderId, $receiverId);
+
+
+        $senderUser->notify(new FriendNotification($receiverUser, FriendNotificationType::FRIEND_REQUEST_ACCEPTED));
 
         return response()->json([
             'message' => 'Friend request accepted successfully',

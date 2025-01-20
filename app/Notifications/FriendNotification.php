@@ -41,8 +41,8 @@ class FriendNotification extends Notification
     public function toDatabase($notifiable)
     {
         return [
-            'type' => $this->type->value,
-            'user' => new UserResource(auth()->user()),
+            'notification_type' => $this->type->value,
+            'user' => new UserResource($this->friend),
         ];
     }
 
@@ -52,8 +52,8 @@ class FriendNotification extends Notification
     public function toBroadcast($notifiable)
     {
         return new BroadcastMessage([
-            'type' => $this->type->value,
-            'user' => new UserResource(auth()->user()),
+            'notification_type' => $this->type->value,
+            'user' => new UserResource($this->friend),
         ]);
     }
 }

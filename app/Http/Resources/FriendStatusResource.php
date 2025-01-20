@@ -7,6 +7,7 @@ use App\Models\Friends;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+
 class FriendStatusResource extends JsonResource
 {
     /**
