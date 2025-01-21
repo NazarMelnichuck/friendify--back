@@ -11,6 +11,22 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class FriendStatusResource extends JsonResource
 {
     /**
+     * Hardcoded status value.
+     */
+    protected ?string $status = null;
+    protected ?bool $isSender = null;
+
+    /**
+     * Set hardcoded status value for the resource.
+     */
+    public function overrideStatus(string $status, ?bool $isSender = null): self
+    {
+        $this->status = $status;
+        $this->isSender = $isSender;
+        return $this;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @return array<string, mixed> | null

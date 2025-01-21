@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\FriendNotificationType;
+use App\Http\Resources\FriendStatusResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -16,14 +17,16 @@ class FriendNotification extends Notification
     use Queueable;
 
     public FriendNotificationType $type;
+    public User $me;
     public User $friend;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct(User $friend, FriendNotificationType $type)
+    public function __construct(User $me, User $friend, FriendNotificationType $type)
     {
         $this->type = $type;
+        $this->me = $me;
         $this->friend = $friend;
     }
 
@@ -40,10 +43,12 @@ class FriendNotification extends Notification
     // Send notification data to the database
     public function toDatabase($notifiable)
     {
-        return [
+        $userStatus = (new FriendStatusResource($this->friend))->toArray(request());
+
+        return new BroadcastMessage([
             'notification_type' => $this->type->value,
-            'user' => new UserResource($this->friend),
-        ];
+            'user' => (new UserResource($this->friend))->overrideFriendStatus($userStatus),
+        ]);
     }
 
     /**
@@ -51,9 +56,11 @@ class FriendNotification extends Notification
      */
     public function toBroadcast($notifiable)
     {
+        $userStatus = (new FriendStatusResource($this->friend))->toArray(request());
+
         return new BroadcastMessage([
             'notification_type' => $this->type->value,
-            'user' => new UserResource($this->friend),
+            'user' => (new UserResource($this->friend))->overrideFriendStatus($userStatus),
         ]);
     }
 }
