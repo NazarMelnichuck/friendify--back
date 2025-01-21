@@ -146,7 +146,7 @@ class FriendController extends Controller
             $chatService = new ChatService();
             $chatService->createChatIfNotExists($senderId, $receiverId);
 
-            $senderUser->notify(new FriendNotification($receiverUser, $receiverUser,FriendNotificationType::FRIEND_REQUEST_ACCEPTED));
+            $senderUser->notify(new FriendNotification($receiverUser, $senderUser,FriendNotificationType::FRIEND_REQUEST_ACCEPTED));
 
             return response()->json([
                 'message' => 'Friend request accepted successfully',
