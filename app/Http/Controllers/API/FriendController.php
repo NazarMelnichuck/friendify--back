@@ -170,7 +170,7 @@ class FriendController extends Controller
         $dismissed_user_id = $request->user_id;
 
         if ($friendRequest) {
-            $friend = User::query()->find($friendRequest->receiver_id);
+            $friend = User::query()->find($dismissed_user_id);
 
             $friendRequest->delete();
 
