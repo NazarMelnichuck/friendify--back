@@ -71,16 +71,18 @@ class ChatController extends Controller
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
-            ->orderBy('created_at', 'asc')
-            ->get();
+            ->orderBy('created_at', 'desc')
+            ->paginate(30);
 
-        $response = MessageResource::collection($messages);
+        $reversedMessages = $messages->getCollection()->reverse();
+        $messages->setCollection($reversedMessages);
 
-        return response()->json([
-            'data' => $response,
-            'friend' => new UserResource($friend),
-            'chat_id' => $chat_id,
-        ]);
+        return MessageResource::collection($messages)
+            ->additional([
+                'friend' => new UserResource($friend),
+                'chat_id' => $chat_id,
+            ]);
+
     }
 
     // Create a new message
