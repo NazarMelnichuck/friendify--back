@@ -33,16 +33,18 @@ class NewMessageNotification extends Notification
         return ['broadcast'];
     }
 
-    /**
+     /**
      * Get the broadcastable representation of the notification.
      */
     public function toBroadcast($notifiable)
     {
         return new BroadcastMessage([
-            'friend' => new UserResource(User::query()->find($this->message->user_id)),
-            'content' => $this->message->content,
-            'chat_id' => $this->message->chat_id,
-            'message_id' => $this->message->id,
+            'data' => [
+                'friend' => new UserResource(User::query()->find($this->message->user_id)),
+                'content' => $this->message->content,
+                'chat_id' => $this->message->chat_id,
+                'message_id' => $this->message->id,
+            ]
         ]);
     }
 }
