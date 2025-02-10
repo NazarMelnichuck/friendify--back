@@ -43,7 +43,7 @@ class UsersController extends Controller
 
         return [
             'data' => new ProfileUserResource(auth()->user()),
-            'token' => Auth::user()->tokens()->first()?->token
+            'token' => $request->bearerToken()
         ];
     }
 
