@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
 use Validator;
 
-class RegisterController extends Controller
+class AuthController extends Controller
 {
     /**
      * Register api
@@ -80,10 +80,10 @@ class RegisterController extends Controller
             ], 404);
         }
 
-        if(Auth::attempt(['email' => $request->email, 'password' => $request->password], true)){
+        if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){
             $user = Auth::user();
             $token = $user->createToken('MyApp')->plainTextToken;
-            $request->session()->regenerate();
+//            $request->session()->regenerate();
 
             return response()->json([
                 "user" => ProfileUserResource::make($user),
@@ -100,11 +100,14 @@ class RegisterController extends Controller
 
     public function logout(Request $request)
     {
-        Auth::guard('web')->logout();
+        $user = $request->user();
 
-        $request->session()->invalidate();
+        $user->tokens->each(function ($token) {
+            $token->delete();
+        });
 
-        $request->session()->regenerateToken();
+//        $request->session()->invalidate();
+//        $request->session()->regenerateToken();
 
         return response()->json([
             "message" => 'User logout successfully.'

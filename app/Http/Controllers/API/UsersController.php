@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class UsersController extends Controller
@@ -32,8 +33,14 @@ class UsersController extends Controller
         return UserResource::collection($users);
     }
 
-    public function getMe()
+    public function getMe(Request $request)
     {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json(['message' => 'Unauthorized'], 401);
+        }
+
         return [
             'data' => new ProfileUserResource(auth()->user()),
             'token' => Auth::user()->tokens()->first()?->token
@@ -46,11 +53,12 @@ class UsersController extends Controller
         return new ProfileUserResource($user);
     }
 
-    public function getProfile()
+    public function getProfile(Request $request)
     {
         $user = auth()->user();
+
         if (!$user) {
-            return response()->json(['message' => 'User not found'], 404);
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
         return new ProfileUserResource(auth()->user());
     }

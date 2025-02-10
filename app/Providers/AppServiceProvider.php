@@ -21,9 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Route::middlewareGroup('web', [
-            \Illuminate\Session\Middleware\StartSession::class,
-            UseSessionForWebSocket::class,
-        ]);
+//        Route::middlewareGroup('web', [
+//            \Illuminate\Session\Middleware\StartSession::class,
+//            UseSessionForWebSocket::class,
+//        ]);
     }
 }
