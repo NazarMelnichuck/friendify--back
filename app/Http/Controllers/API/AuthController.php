@@ -91,6 +91,7 @@ class AuthController extends Controller
                 "message" => 'User login successfully.'
             ], 200);
         }
+
         else{
             return response()->json([
                 "message" => 'Incorrect email or password'

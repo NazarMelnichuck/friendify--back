@@ -42,8 +42,8 @@ class NewMessageNotification extends Notification
             'data' => [
                 'friend' => new UserResource(User::query()->find($this->message->user_id)),
                 'content' => $this->message->content,
-                'chat_id' => $this->message->chat_id,
-                'message_id' => $this->message->id,
+                'chat_id' => (int) $this->message->chat_id,
+                'message_id' => (int) $this->message->id,
             ]
         ]);
     }
