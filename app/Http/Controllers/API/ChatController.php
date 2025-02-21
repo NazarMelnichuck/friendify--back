@@ -12,6 +12,7 @@ use App\Models\Chat\Message;
 use App\Models\User;
 use App\Notifications\NewMessageNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ChatController extends Controller
 {
@@ -53,7 +54,43 @@ class ChatController extends Controller
     }
 
     // Get all messages for a specific chat
-    public function getMessages($username)
+    public function getReadMessages(Request $request, $username)
+    {
+        $filter = $request->query('load_from_last_read');
+
+        $current_user = Auth::user();
+
+        $friend = User::query()->where('username', $username)->first();
+
+        $chat_id = Chat::query()
+            ->where(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $current_user->id)
+                    ->where('user_2_id', $friend->id);
+            })
+            ->orWhere(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $friend->id)
+                    ->where('user_2_id', $current_user->id);
+            })
+            ->value('id');
+
+        $messages = Message::query()
+            ->where('chat_id', $chat_id)
+            ->where('read_status', 'read') // Отримуємо всі прочитані повідомлення
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(40);
+
+        $reversedMessages = $messages->getCollection()->reverse();
+        $messages->setCollection($reversedMessages);
+
+        return MessageResource::collection($messages)
+            ->additional([
+                'friend' => new UserResource($friend),
+                'chat_id' => $chat_id,
+            ]);
+    }
+
+    public function getUnreadMessages(Request $request, $username)
     {
         $current_user = User::query()->findOrFail(auth()->id());
         $friend = User::query()->where('username', $username)->first();
@@ -71,18 +108,16 @@ class ChatController extends Controller
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
-            ->orderBy('created_at', 'desc')
-            ->paginate(30);
-
-        $reversedMessages = $messages->getCollection()->reverse();
-        $messages->setCollection($reversedMessages);
+            ->where('read_status', 'unread') // Отримуємо всі непрочитані повідомлення
+            ->orderBy('created_at')
+            ->orderBy('id', 'asc') // Міняємо на `asc`, щоб отримати повідомлення в правильному порядку
+            ->paginate(40);
 
         return MessageResource::collection($messages)
             ->additional([
                 'friend' => new UserResource($friend),
                 'chat_id' => $chat_id,
             ]);
-
     }
 
     // Create a new message
