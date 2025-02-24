@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Events\SentMessageEvent;
+use App\Events\UpdateMessageStatusEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ChatResource;
 use App\Http\Resources\MessageResource;
@@ -165,15 +166,20 @@ class ChatController extends Controller
     {
         $messageId = $request->input('message_id');
 
-        Message::query()
-            ->findOrFail($messageId)
-            ->update([
-                'read_status' => 'read',
-                'is_read' => true,
-            ]);
+        $message = Message::query()->findOrFail($messageId);
+
+        $chatId = $message->chat_id;
+
+        $message->update([
+            'read_status' => 'read',
+            'is_read' => true,
+        ]);
+
+        event(new UpdateMessageStatusEvent($chatId, $messageId));
 
         return response()->json([
             'message' => 'Message status updated',
+            'chat_id' => $chatId,
         ]);
     }
 }
