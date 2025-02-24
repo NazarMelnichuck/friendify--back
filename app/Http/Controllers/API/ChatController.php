@@ -140,6 +140,8 @@ class ChatController extends Controller
             'chat_id' => $chat_id,
             'user_id' => auth()->id(),
             'content' => $validated['content'],
+            'is_read' => false,
+            'read_status' => 'unread',
         ]);
 
         // Оновлюємо останнє повідомлення у чаті
