@@ -56,8 +56,6 @@ class ChatController extends Controller
     // Get all messages for a specific chat
     public function getReadMessages(Request $request, $username)
     {
-        $filter = $request->query('load_from_last_read');
-
         $current_user = Auth::user();
 
         $friend = User::query()->where('username', $username)->first();
@@ -159,5 +157,21 @@ class ChatController extends Controller
         event(new SentMessageEvent($chat_id, new MessageResource($message)));
 
         return response()->json($message, 201);
+    }
+
+    public function updateMessageStatus(Request $request, $username)
+    {
+        $messageId = $request->input('message_id');
+
+        Message::query()
+            ->findOrFail($messageId)
+            ->update([
+                'read_status' => 'read',
+                'is_read' => true,
+            ]);
+
+        return response()->json([
+            'message' => 'Message status updated',
+        ]);
     }
 }
