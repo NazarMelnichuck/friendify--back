@@ -75,10 +75,10 @@ class ChatController extends Controller
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
-            ->where('read_status', 'read') // Отримуємо всі прочитані повідомлення
+            ->where('read_status', 'read')
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc')
-            ->paginate(40);
+            ->paginate(60);
 
         $reversedMessages = $messages->getCollection()->reverse();
         $messages->setCollection($reversedMessages);
@@ -108,10 +108,10 @@ class ChatController extends Controller
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
-            ->where('read_status', 'unread') // Отримуємо всі непрочитані повідомлення
-            ->orderBy('created_at')
-            ->orderBy('id', 'asc') // Міняємо на `asc`, щоб отримати повідомлення в правильному порядку
-            ->paginate(40);
+            ->where('read_status', 'unread')
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->paginate(60);
 
         return MessageResource::collection($messages)
             ->additional([
