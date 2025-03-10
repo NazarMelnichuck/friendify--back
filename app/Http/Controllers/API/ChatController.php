@@ -162,24 +162,45 @@ class ChatController extends Controller
         return response()->json($message, 201);
     }
 
-    public function updateMessageStatus(Request $request, $username)
+    public function updateMessageStatus(Request $request)
     {
-        $messageId = $request->input('message_id');
+        $messageIds = $request->input('message_ids', []);
 
-        $message = Message::query()->findOrFail($messageId);
+        if (empty($messageIds)) {
+            return response()->json(['error' => 'No message IDs provided'], 400);
+        }
 
-        $chatId = $message->chat_id;
+        $messages = Message::query()->whereIn('id', $messageIds)->get();
 
-        $message->update([
-            'read_status' => 'read',
-            'is_read' => true,
-        ]);
+        if ($messages->isEmpty()) {
+            return response()->json(['error' => 'Messages not found'], 404);
+        }
 
-        event(new UpdateMessageStatusEvent($chatId, $messageId));
+        $chatId = $messages->first()->chat_id;
+
+        Message::query()
+            ->whereIn('id', $messageIds)
+            ->update([
+                'read_status' => 'read',
+                'is_read' => 1,
+            ]);
+
+        $latestMessage = $messages->sortByDesc('id')->first();
+
+        Message::query()
+            ->where('chat_id', $chatId)
+            ->where('id', '<', $latestMessage->id)
+            ->where('is_read', false)
+            ->update([
+                'read_status' => 'read',
+                'is_read' => true
+            ]);
+
+        event(new UpdateMessageStatusEvent($chatId, $messageIds));
 
         return response()->json([
-            'message' => 'Message status updated',
-            'chat_id' => $chatId,
+            'message' => 'Message statuses updated',
+            'updated_messages' => $messageIds,
         ]);
     }
 }

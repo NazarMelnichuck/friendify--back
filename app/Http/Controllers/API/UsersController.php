@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProfileUserResource;
 use App\Http\Resources\UserResource;
+use App\Models\Chat\Chat;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,10 @@ class UsersController extends Controller
         if (!$user) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
+
+        $unread_chats = $user->getUnreadChats();
+
+//        dd($unread_chats);
 
         return [
             'data' => new ProfileUserResource(auth()->user()),

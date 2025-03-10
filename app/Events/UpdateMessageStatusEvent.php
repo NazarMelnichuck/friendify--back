@@ -15,15 +15,15 @@ class UpdateMessageStatusEvent implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public int $chat_id;
-    public int $messageId;
+    public array|int $messageId;
 
     /**
      * Create a new event instance.
      */
-    public function __construct(int $chat_id, int $messageId)
+    public function __construct($chat_id, $messageId)
     {
         $this->chat_id = $chat_id;
-        $this->messageId = $messageId;
+        $this->messageId = is_array($messageId) ? $messageId : [$messageId];
     }
 
     /**
@@ -41,7 +41,7 @@ class UpdateMessageStatusEvent implements ShouldBroadcast
     public function broadcastWith(): array
     {
         return [
-            'message_id' => $this->messageId,
+            'message_ids' => $this->messageId,
             'is_read' => true,
             'read_status' => 'read',
         ];
