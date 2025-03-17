@@ -2,6 +2,7 @@
 
 namespace App\Models\Chat;
 
+use App\Http\Resources\MessageResource;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,5 +31,17 @@ class Chat extends Model
     public function messages()
     {
         return $this->hasMany(Message::class);
+    }
+
+    public function getUnreadMessagesIds()
+    {
+        return Message::query()
+            ->where('user_id', '!=', auth()->id())
+            ->where('chat_id', $this->id)
+            ->where('read_status', 'unread')
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->pluck('id');
     }
 }

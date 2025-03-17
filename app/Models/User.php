@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Chat\Chat;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -83,5 +84,16 @@ class User extends Authenticatable
     public function receivesBroadcastNotificationsOn(): string
     {
         return 'users.'.$this->id;
+    }
+
+    public function getUnreadChats(): \Illuminate\Database\Eloquent\Collection
+    {
+        $user = auth()->user();
+
+        return Chat::query()->whereHas('messages', function ($query) use ($user) {
+            $query
+                ->where('user_id', '!=', $user->id)
+                ->where('is_read', false);
+        })->get();
     }
 }

@@ -44,10 +44,11 @@ class UsersController extends Controller
 
         $unread_chats = $user->getUnreadChats();
 
-//        dd($unread_chats);
-
         return [
             'data' => new ProfileUserResource(auth()->user()),
+            'notifications' => [
+                'chats' => $unread_chats->count(),
+            ],
             'token' => $request->bearerToken()
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\MessageReadStatus;
 use App\Events\SentMessageEvent;
 use App\Events\UpdateMessageStatusEvent;
 use App\Http\Controllers\Controller;
@@ -37,11 +38,6 @@ class ChatController extends Controller
     public function getChats(Request $request)
     {
         $userId = $request->user()->id;
-
-//        $chats = Chat::with(['user1', 'user2', 'lastMessage'])
-//            ->where('user_1_id', $userId)
-//            ->orWhere('user_2_id', $userId)
-//            ->get();
 
         $chats = Chat::query()->where('user_1_id', $userId)
             ->orWhere('user_2_id', $userId)
@@ -94,7 +90,7 @@ class ChatController extends Controller
         $current_user = User::query()->findOrFail(auth()->id());
         $friend = User::query()->where('username', $username)->first();
 
-        $chat_id = Chat::query()
+        $chat = Chat::query()
             ->where(function ($query) use ($friend, $current_user) {
                 $query->where('user_1_id', $current_user->id)
                     ->where('user_2_id', $friend->id);
@@ -103,7 +99,9 @@ class ChatController extends Controller
                 $query->where('user_1_id', $friend->id)
                     ->where('user_2_id', $current_user->id);
             })
-            ->value('id');
+            ->firstOrFail();
+
+        $chat_id = $chat->id;
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
@@ -112,10 +110,17 @@ class ChatController extends Controller
             ->orderBy('id', 'asc')
             ->paginate(60);
 
+//        foreach ($messages as $message) {
+//            if ($message->user_id === $current_user->id) {
+//                $message->read_status = MessageReadStatus::READ;
+//            }
+//        }
+
         return MessageResource::collection($messages)
             ->additional([
                 'friend' => new UserResource($friend),
                 'chat_id' => $chat_id,
+                'unread_messages_ids' => $chat->getUnreadMessagesIds(),
             ]);
     }
 
@@ -181,7 +186,7 @@ class ChatController extends Controller
         Message::query()
             ->whereIn('id', $messageIds)
             ->update([
-                'read_status' => 'read',
+//                'read_status' => 'read',
                 'is_read' => 1,
             ]);
 
@@ -192,7 +197,7 @@ class ChatController extends Controller
             ->where('id', '<', $latestMessage->id)
             ->where('is_read', false)
             ->update([
-                'read_status' => 'read',
+//                'read_status' => MessageReadStatus::READ,
                 'is_read' => true
             ]);
 
@@ -202,5 +207,34 @@ class ChatController extends Controller
             'message' => 'Message statuses updated',
             'updated_messages' => $messageIds,
         ]);
+    }
+
+    public function updateLastReadMessage(Request $request, $username)
+    {
+        $current_user = User::query()->findOrFail(auth()->id());
+        $friend = User::query()->where('username', $username)->firstOrFail();
+
+        $chat_id = Chat::query()
+            ->where(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $current_user->id)
+                    ->where('user_2_id', $friend->id);
+            })
+            ->orWhere(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $friend->id)
+                    ->where('user_2_id', $current_user->id);
+            })
+            ->value('id');
+
+        $isMessageRead = Message::query()
+            ->where('chat_id', $chat_id)
+            ->where('user_id', '!=', $current_user)
+            ->where('is_read', true)
+            ->get();
+
+        foreach ($isMessageRead as $message) {
+            $message->update(['read_status' => MessageReadStatus::READ]);
+        }
+
+        return response()->json(['message' => 'Updated read_status for one message']);
     }
 }
