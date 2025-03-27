@@ -96,4 +96,20 @@ class User extends Authenticatable
                 ->where('is_read', false);
         })->get();
     }
+
+    public function getChatId(User $friend)
+    {
+        $user = auth()->user();
+
+        return Chat::query()
+            ->where(function ($query) use ($friend, $user) {
+                $query->where('user_1_id', $user->id)
+                    ->where('user_2_id', $friend->id);
+            })
+            ->orWhere(function ($query) use ($friend, $user) {
+                $query->where('user_1_id', $friend->id)
+                    ->where('user_2_id', $user->id);
+            })
+            ->value('id');
+    }
 }

@@ -106,6 +106,7 @@ class ChatController extends Controller
         $messages = Message::query()
             ->where('chat_id', $chat_id)
             ->where('read_status', 'unread')
+            ->whereNot("is_read", true)
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
             ->paginate(60);
@@ -186,8 +187,7 @@ class ChatController extends Controller
         Message::query()
             ->whereIn('id', $messageIds)
             ->update([
-//                'read_status' => 'read',
-                'is_read' => 1,
+                'is_read' => true,
             ]);
 
         $latestMessage = $messages->sortByDesc('id')->first();
@@ -197,7 +197,6 @@ class ChatController extends Controller
             ->where('id', '<', $latestMessage->id)
             ->where('is_read', false)
             ->update([
-//                'read_status' => MessageReadStatus::READ,
                 'is_read' => true
             ]);
 
@@ -236,5 +235,19 @@ class ChatController extends Controller
         }
 
         return response()->json(['message' => 'Updated read_status for one message']);
+    }
+
+    public function scrollTOLastMessage(Request $request, $chatId)
+    {
+        $messages = Message::query()
+            ->where('chat_id', $chatId)
+            ->where('read_status', MessageReadStatus::UNREAD);
+
+        $messages->update([
+            'read_status' => MessageReadStatus::READ,
+            'is_read' => true
+        ]);
+
+        return response()->json(['message' => 'All messages are read']);
     }
 }

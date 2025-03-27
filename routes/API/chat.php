@@ -11,4 +11,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chats/{chatId}/messages', [ChatController::class, 'createMessage']);
     Route::put('/chats/{username}/messages/status', [ChatController::class, 'updateMessageStatus']);
     Route::put('/chats/{username}/messages/last-read', [ChatController::class, 'updateLastReadMessage']);
+    Route::post('/chats/{chatId}/messages/scroll-bottom', [ChatController::class, 'scrollTOLastMessage']);
 });
