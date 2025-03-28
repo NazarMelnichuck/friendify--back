@@ -17,6 +17,8 @@ class Message extends Model
         'content',
         'is_read',
         'read_status',
+        'created_at',
+        'updated_at',
     ];
 
     public function chat()

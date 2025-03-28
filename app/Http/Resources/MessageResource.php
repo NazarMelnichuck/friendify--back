@@ -19,7 +19,7 @@ class MessageResource extends JsonResource
         return [
             'id' => $this->id,
             'chat_id' => $this->chat_id,
-//            'is_owner' => $is_owner,
+            'is_owner' => $is_owner,
             'user' => new UserResource($this->user),
             'content' => $this->content,
             'read_status' => $this->read_status,
