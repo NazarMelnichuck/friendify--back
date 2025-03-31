@@ -43,11 +43,13 @@ class UsersController extends Controller
         }
 
         $unread_chats = $user->getUnreadChats();
+        $friend_requests = $user->receiver()->count();
 
         return [
             'data' => new ProfileUserResource(auth()->user()),
             'notifications' => [
                 'chats' => $unread_chats->count(),
+                'friend_requests' => $friend_requests,
             ],
             'token' => $request->bearerToken()
         ];
