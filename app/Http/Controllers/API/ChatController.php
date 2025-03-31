@@ -113,7 +113,7 @@ class ChatController extends Controller
         $messages = Message::query()
             ->where('chat_id', $chat_id)
             ->where('user_id', '!=', $current_user->id)
-            ->where('read_status', 'unread')
+            ->where('read_status', MessageReadStatus::UNREAD)
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
             ->paginate(60);
@@ -149,7 +149,7 @@ class ChatController extends Controller
             'user_id' => auth()->id(),
             'content' => $validated['content'],
             'is_read' => false,
-            'read_status' => 'unread',
+            'read_status' => MessageReadStatus::UNREAD,
         ]);
 
         // Оновлюємо останнє повідомлення у чаті
@@ -189,7 +189,7 @@ class ChatController extends Controller
             ->whereIn('id', $messageIds)
             ->update([
                 'is_read' => true,
-                'read_status' => MessageReadStatus::READ,
+//                'read_status' => MessageReadStatus::READ,
             ]);
 
         $latestMessage = $messages->sortByDesc('id')->first();
@@ -200,7 +200,7 @@ class ChatController extends Controller
             ->where('is_read', false)
             ->update([
                 'is_read' => true,
-                'read_status' => MessageReadStatus::READ,
+//                'read_status' => MessageReadStatus::READ,
             ]);
 
         event(new UpdateMessageStatusEvent($chatId, $messageIds));
