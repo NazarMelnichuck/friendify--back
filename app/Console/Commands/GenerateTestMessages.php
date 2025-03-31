@@ -32,6 +32,8 @@ class GenerateTestMessages extends Command
         $senderName = User::query()->find($senderId)?->username ?? "Користувач ($senderId)";
         $receiverName = User::query()->find($receiverId)?->username ?? "Користувач ($receiverId)";
 
+        $timestamp = now();
+
         for ($i = 0; $i < $count; $i++) {
             Message::query()->create([
                 'chat_id' => $chat->id,
@@ -39,8 +41,8 @@ class GenerateTestMessages extends Command
                 'content' => "Тестове повідомлення " . ($i + 1),
                 'read_status' => 'unread',
                 'is_read' => false,
-                'created_at' => now()->subMinutes($count - $i),
-                'updated_at' => now(),
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
             ]);
         }
 

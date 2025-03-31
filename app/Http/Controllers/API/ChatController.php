@@ -53,7 +53,8 @@ class ChatController extends Controller
     // Get all messages for a specific chat
     public function getReadMessages(Request $request, $username)
     {
-        $current_user = Auth::user();
+        $current_user = $request->user();
+        $user_id = $current_user->id;
 
         $friend = User::query()->where('username', $username)->first();
 
@@ -70,10 +71,16 @@ class ChatController extends Controller
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
-            ->where('read_status', 'read')
+            ->where(function ($query) use ($user_id) {
+                $query->where('read_status', 'read')
+                    ->orWhere(function ($q) use ($user_id) {
+                        $q->where('read_status', 'unread')
+                            ->where('user_id', $user_id);
+                    });
+            })
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc')
-            ->paginate(60);
+            ->paginate(20);
 
         $reversedMessages = $messages->getCollection()->reverse();
         $messages->setCollection($reversedMessages);
@@ -105,10 +112,11 @@ class ChatController extends Controller
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
+            ->where('user_id', '!=', $current_user->id)
             ->where('read_status', 'unread')
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
-            ->paginate(60);
+            ->paginate(20);
 
 //        foreach ($messages as $message) {
 //            if ($message->user_id === $current_user->id) {
@@ -187,6 +195,7 @@ class ChatController extends Controller
             ->whereIn('id', $messageIds)
             ->update([
                 'is_read' => true,
+                'read_status' => MessageReadStatus::READ,
             ]);
 
         $latestMessage = $messages->sortByDesc('id')->first();
@@ -196,7 +205,8 @@ class ChatController extends Controller
             ->where('id', '<', $latestMessage->id)
             ->where('is_read', false)
             ->update([
-                'is_read' => true
+                'is_read' => true,
+                'read_status' => MessageReadStatus::READ,
             ]);
 
         event(new UpdateMessageStatusEvent($chatId, $messageIds));
@@ -241,6 +251,10 @@ class ChatController extends Controller
             ->where('chat_id', $chatId)
             ->where('user_id', '!=', $userId)
             ->where('read_status', MessageReadStatus::UNREAD);
+
+        $messagesIds = $messages->pluck('id');
+
+        event(new UpdateMessageStatusEvent($chatId, $messagesIds));
 
         $messages->update([
             'read_status' => MessageReadStatus::READ,
