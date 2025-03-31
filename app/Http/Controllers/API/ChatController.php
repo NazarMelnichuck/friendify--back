@@ -80,7 +80,7 @@ class ChatController extends Controller
             })
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc')
-            ->paginate(20);
+            ->paginate(60);
 
         $reversedMessages = $messages->getCollection()->reverse();
         $messages->setCollection($reversedMessages);
@@ -116,13 +116,7 @@ class ChatController extends Controller
             ->where('read_status', 'unread')
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
-            ->paginate(20);
-
-//        foreach ($messages as $message) {
-//            if ($message->user_id === $current_user->id) {
-//                $message->read_status = MessageReadStatus::READ;
-//            }
-//        }
+            ->paginate(60);
 
         return MessageResource::collection($messages)
             ->additional([
@@ -254,7 +248,7 @@ class ChatController extends Controller
 
         $messagesIds = $messages->pluck('id');
 
-        event(new UpdateMessageStatusEvent($chatId, $messagesIds));
+        event(new UpdateMessageStatusEvent($chatId, [...$messagesIds]));
 
         $messages->update([
             'read_status' => MessageReadStatus::READ,
