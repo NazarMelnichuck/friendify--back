@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 
 class UsersController extends Controller
 {
@@ -79,28 +81,30 @@ class UsersController extends Controller
             return response()->json(['message' => 'User not found'], 404);
         }
 
-        if (request()->hasFile('image')) {
-            $image = request()->file('image');
+        if (request()->boolean("is_avatar_change")) {
+            if (request()->hasFile('image')) {
+                $image = request()->file('image');
 
-            request()->validate([
-                'image' => 'image|max:3000',
-            ], [
-                'image.max' => 'The image may not be greater than 3 MB.'
-            ]);
+                request()->validate([
+                    'image' => 'image|max:3000',
+                ], [
+                    'image.max' => 'The image may not be greater than 3 MB.'
+                ]);
 
-            $filePath = $image->store('uploads', 'public');
+                $filePath = $image->store('uploads', 'public');
 
-            $user->update([
-                'image' => $filePath,
-            ]);
-        } else {
-            if ($user->image) {
-                Storage::disk('public')->delete($user->image);
+                $user->update([
+                    'image' => $filePath,
+                ]);
+            } else {
+                if ($user->image) {
+                    Storage::disk('public')->delete($user->image);
+                }
+
+                $user->update([
+                    'image' => null,
+                ]);
             }
-
-            $user->update([
-                'image' => null,
-            ]);
         }
 
         if (request()->has('birthday')) {
