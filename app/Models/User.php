@@ -72,15 +72,16 @@ class User extends Authenticatable
     public function receiver()
     {
         return $this->belongsToMany(User::class, 'friend_requests', 'receiver_id', 'sender_id')
-            ->select('friend_requests.created_at as friend_created_at');
+            ->withPivot('created_at')
+            ->withTimestamps();
     }
 
     public function senders()
     {
         return $this->belongsToMany(User::class, 'friend_requests', 'sender_id', 'receiver_id')
-            ->select('friend_requests.created_at as friend_created_at');
+            ->withPivot('created_at')
+            ->withTimestamps();
     }
-
     public function receivesBroadcastNotificationsOn(): string
     {
         return 'users.'.$this->id;

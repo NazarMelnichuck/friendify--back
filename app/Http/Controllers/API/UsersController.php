@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\FriendStatusResource;
 use App\Http\Resources\ProfileUserResource;
 use App\Http\Resources\UserResource;
 use App\Models\Chat\Chat;
@@ -44,14 +45,18 @@ class UsersController extends Controller
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
-        $unread_chats = $user->getUnreadChats();
-        $friend_requests = $user->receiver()->count();
+        $senders = FriendStatusResource::collection($user->senders()->get());
+        $receivers = FriendStatusResource::collection($user->receiver()->get());
 
+        $friendRelations = $senders->merge($receivers);
         return [
             'data' => new ProfileUserResource(auth()->user()),
             'notifications' => [
-                'chats' => $unread_chats->count(),
-                'friend_requests' => $friend_requests,
+                'chats' => $user->getUnreadChats()->count(),
+                'friend_request_relations' => [
+                    'data' => $friendRelations,
+                    'friend_requests' => $user->receiver()->count(),
+                ],
             ],
             'token' => $request->bearerToken()
         ];

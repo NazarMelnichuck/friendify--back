@@ -51,7 +51,7 @@ class FriendController extends Controller
             });
         }
 
-        $invitesQuery->orderBy('friend_created_at', 'desc');
+        $invitesQuery->orderBy('friend_requests.created_at', 'desc');
 
         $invites = $invitesQuery->paginate(15);
 
@@ -72,7 +72,7 @@ class FriendController extends Controller
             });
         }
 
-        $requestQuery->orderBy('friend_created_at', 'desc');
+        $requestQuery->orderBy('friend_requests.created_at', 'desc');
 
         $friendRequests = $requestQuery->paginate(15);
 
