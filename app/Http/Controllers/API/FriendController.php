@@ -180,33 +180,47 @@ class FriendController extends Controller
         $friendRequest = FriendRequests::query()->find($id);
         $dismissed_user_id = $request->user_id;
         $current_user = $request->user();
+        $friend_user = User::query()->findOrFail($dismissed_user_id);
+
 
         if ($friendRequest) {
-            $friend = User::query()->find($dismissed_user_id);
 
-            $friend->notify(new FriendNotification($current_user, $friend, FriendNotificationType::RECEIVER_CANCEL_REQUEST));
+            $friend_user->notify(
+                new FriendNotification(
+                    $current_user,
+                    $friend_user,
+                    FriendNotificationType::RECEIVER_CANCEL_REQUEST
+                )
+            );
 
             $friendRequest->delete();
 
             return response()->json([
                 'message' => 'Friend request dismissed successfully',
-                'friend_status' => new FriendStatusResource($friend),
+                'friend_status' => new FriendStatusResource($friend_user),
             ]);
         } else {
             $friend = (new Friends())->getFriendByUserId($dismissed_user_id);
-            $friendUser = User::query()->findOrFail($dismissed_user_id);
+
+            $friend_user->notify(
+                new FriendNotification(
+                    $current_user,
+                    $friend_user,
+                    FriendNotificationType::RECEIVER_CANCEL_REQUEST
+                )
+            );
 
             if ($friend) {
                 $friend->delete();
 
                 return response()->json([
                     'message' => 'Friend request dismissed successfully',
-                    'friend_status' => new FriendStatusResource($friendUser),
+                    'friend_status' => new FriendStatusResource($friend_user),
                 ]);
             } else {
                 return response()->json([
                     'message' => 'Friend request not found',
-                    'friend_status' => new FriendStatusResource($friendUser),
+                    'friend_status' => new FriendStatusResource($friend_user),
                 ]);
             }
         }
