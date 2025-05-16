@@ -82,18 +82,18 @@ class FriendController extends Controller
     public function sentRequest(Request $request)
     {
         $friend_id = $request->input('friend_id');
-        $user = $request->user();
+        $current_user = $request->user();
         $friend = User::query()->findOrFail($friend_id);
 
         // Перевірка на існуючий запит
         $existingRequest = FriendRequests::query()
-            ->where(function ($query) use ($user, $friend_id) {
-                $query->where('sender_id', $user->id)
+            ->where(function ($query) use ($current_user, $friend_id) {
+                $query->where('sender_id', $current_user->id)
                     ->where('receiver_id', $friend_id);
             })
-            ->orWhere(function ($query) use ($user, $friend_id) {
+            ->orWhere(function ($query) use ($current_user, $friend_id) {
                 $query->where('sender_id', $friend_id)
-                    ->where('receiver_id', $user->id);
+                    ->where('receiver_id', $current_user->id);
             })
             ->first();
 
@@ -107,12 +107,12 @@ class FriendController extends Controller
 
         // Створюємо новий запит на дружбу
         FriendRequests::query()->create([
-            'sender_id' => $user->id,
+            'sender_id' => $current_user->id,
             'receiver_id' => $friend->id,
         ]);
 
         // Надсилаємо сповіщення
-        $friend->notify(new FriendNotification($user, $friend, FriendNotificationType::NEW_REQUEST));
+        $friend->notify(new FriendNotification($current_user, $friend, FriendNotificationType::NEW_REQUEST));
 
         // Повертаємо відповідь
         return response()->json([
@@ -129,16 +129,29 @@ class FriendController extends Controller
             $senderId = $friendRequest->sender_id;
             $receiverId = $friendRequest->receiver_id;
 
-            $senderUser = User::query()->findOrFail($senderId);
-            $receiverUser = User::query()->findOrFail($receiverId);
+            $current_user = $request->user();
+
+            $friend_id = $current_user->id === $friendRequest->sender_id
+                ? $friendRequest->receiver_id
+                : $friendRequest->sender_id;
+
+            $friend_user = User::query()->findOrFail($friend_id);
 
             $friend = null;
 
-            DB::transaction(function () use ($friendRequest, &$friend) {
+            DB::transaction(function () use ($friendRequest, &$friend, $request, $current_user, $friend_user) {
                 $friend = Friends::query()->create([
                     'user_id' => $friendRequest->sender_id,
                     'friend_id' => $friendRequest->receiver_id,
                 ]);
+
+                $friend_user->notify(
+                    new FriendNotification(
+                        $current_user,
+                        $friend_user,
+                        FriendNotificationType::FRIEND_REQUEST_ACCEPTED
+                    )
+                );
 
                 $friendRequest->delete();
             });
@@ -146,12 +159,10 @@ class FriendController extends Controller
             $chatService = new ChatService();
             $chatService->createChatIfNotExists($senderId, $receiverId);
 
-            $senderUser->notify(new FriendNotification($receiverUser, $senderUser,FriendNotificationType::FRIEND_REQUEST_ACCEPTED));
-
             return response()->json([
                 'message' => 'Friend request accepted successfully',
-                'friend_status' => new FriendStatusResource($senderUser),
-            ], 200);
+                'friend_status' => new FriendStatusResource($friend_user),
+            ]);
         } else {
             $senderId = $request->user_id;
             $senderUser = User::query()->findOrFail($senderId);
@@ -160,7 +171,7 @@ class FriendController extends Controller
             return response()->json([
                 'message' => 'Friend request not found',
                 'friend_status' => new FriendStatusResource($senderUser),
-            ], 200);
+            ]);
         }
     }
 
@@ -168,16 +179,19 @@ class FriendController extends Controller
     {
         $friendRequest = FriendRequests::query()->find($id);
         $dismissed_user_id = $request->user_id;
+        $current_user = $request->user();
 
         if ($friendRequest) {
             $friend = User::query()->find($dismissed_user_id);
+
+            $friend->notify(new FriendNotification($current_user, $friend, FriendNotificationType::RECEIVER_CANCEL_REQUEST));
 
             $friendRequest->delete();
 
             return response()->json([
                 'message' => 'Friend request dismissed successfully',
                 'friend_status' => new FriendStatusResource($friend),
-            ], 200);
+            ]);
         } else {
             $friend = (new Friends())->getFriendByUserId($dismissed_user_id);
             $friendUser = User::query()->findOrFail($dismissed_user_id);
@@ -188,25 +202,34 @@ class FriendController extends Controller
                 return response()->json([
                     'message' => 'Friend request dismissed successfully',
                     'friend_status' => new FriendStatusResource($friendUser),
-                ], 200);
+                ]);
             } else {
                 return response()->json([
                     'message' => 'Friend request not found',
                     'friend_status' => new FriendStatusResource($friendUser),
-                ], 200);
+                ]);
             }
         }
     }
 
     public function deleteFriend(Request $request, Int $id)
     {
-        $friendRequest = Friends::query()->where('id', $id)->firstOrFail();
+        $current_user = $request->user();
+        $friendRelation = Friends::query()->where('id', $id)->firstOrFail();
 
-        $friendRequest->delete();
+        $friend_id = $request->user()->id === $friendRelation->user_id
+            ? $friendRelation->friend_id
+            : $friendRelation->user_id;
+
+        $friend_user = User::query()->findOrFail($friend_id);
+
+        $friend_user->notify(new FriendNotification($current_user, $friend_user, FriendNotificationType::FRIEND_DELETED));
+
+        $friendRelation->delete();
 
         return response()->json([
             'message' => 'Friend request deleted successfully',
-            'friend_status' => $friendRequest,
+            'friend_status' => $friendRelation,
         ], 200);
     }
 

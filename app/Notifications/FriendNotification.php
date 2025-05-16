@@ -17,17 +17,17 @@ class FriendNotification extends Notification
     use Queueable;
 
     public FriendNotificationType $type;
-    public User $user;
-    public User $user_for_friend_status;
+    public User $current_user;
+    public User $friend;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct(User $user, User $user_for_friend_status, FriendNotificationType $type)
+    public function __construct(User $current_user, User $friend, FriendNotificationType $type)
     {
         $this->type = $type;
-        $this->user = $user;
-        $this->user_for_friend_status = $user_for_friend_status;
+        $this->current_user = $current_user;
+        $this->friend = $friend;
     }
 
     /**
@@ -37,30 +37,30 @@ class FriendNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['broadcast', 'database'];
+        return ['broadcast'];
     }
 
     // Send notification data to the database
-    public function toDatabase($notifiable)
-    {
-        $friendStatus = (new FriendStatusResource($this->user_for_friend_status))->toArray(request());
-
-        return new BroadcastMessage([
-            'notification_type' => $this->type->value,
-            'user' => (new UserResource($this->user))->overrideFriendStatus($friendStatus),
-        ]);
-    }
+//    public function toDatabase($notifiable)
+//    {
+//        $friendStatus = (new FriendStatusResource($this->user_for_friend_status))->toArray(request());
+//
+//        return new BroadcastMessage([
+//            'notification_type' => $this->type->value,
+//            'user' => (new UserResource($this->user))->overrideFriendStatus($friendStatus),
+//        ]);
+//    }
 
     /**
      * Get the broadcastable representation of the notification.
      */
     public function toBroadcast($notifiable)
-    {
-        $friendStatus = (new FriendStatusResource($this->user_for_friend_status))->toArray(request());
+    {;
+        $friendStatus = (new FriendStatusResource($this->friend))->toArray(request());
 
         return new BroadcastMessage([
             'notification_type' => $this->type->value,
-            'user' => (new UserResource($this->user))->overrideFriendStatus($friendStatus),
+            'user' => (new UserResource($this->current_user))->overrideFriendStatus($friendStatus),
         ]);
     }
 }

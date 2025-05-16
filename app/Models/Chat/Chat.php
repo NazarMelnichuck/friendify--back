@@ -3,6 +3,7 @@
 namespace App\Models\Chat;
 
 use App\Http\Resources\MessageResource;
+use App\Models\Friends;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,5 +44,25 @@ class Chat extends Model
             ->orderBy('id', 'asc')
             ->get()
             ->pluck('id');
+    }
+
+    public function getChatPermission()
+    {
+        $currentUser = auth()->user();
+
+        $otherUserId = $this->user_1_id === $currentUser->id
+            ? $this->user_2_id
+            : $this->user_1_id;
+
+        return Friends::query()
+            ->where(function ($query) use ($currentUser, $otherUserId) {
+                $query->where('user_id', $currentUser->id)
+                    ->where('friend_id', $otherUserId);
+            })
+            ->orWhere(function ($query) use ($currentUser, $otherUserId) {
+                $query->where('friend_id', $currentUser->id)
+                    ->where('user_id', $otherUserId);
+            })
+            ->exists();
     }
 }

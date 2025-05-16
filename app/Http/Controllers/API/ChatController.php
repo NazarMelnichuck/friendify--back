@@ -58,7 +58,7 @@ class ChatController extends Controller
 
         $friend = User::query()->where('username', $username)->first();
 
-        $chat_id = Chat::query()
+        $chat = Chat::query()
             ->where(function ($query) use ($friend, $current_user) {
                 $query->where('user_1_id', $current_user->id)
                     ->where('user_2_id', $friend->id);
@@ -67,7 +67,9 @@ class ChatController extends Controller
                 $query->where('user_1_id', $friend->id)
                     ->where('user_2_id', $current_user->id);
             })
-            ->value('id');
+            ->firstOrFail();
+
+        $chat_id = $chat->id;
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
@@ -87,6 +89,7 @@ class ChatController extends Controller
 
         return MessageResource::collection($messages)
             ->additional([
+                'allow_chat' => $chat->getChatPermission(),
                 'friend' => new UserResource($friend),
                 'chat_id' => $chat_id,
             ]);
@@ -120,6 +123,7 @@ class ChatController extends Controller
 
         return MessageResource::collection($messages)
             ->additional([
+                'allow_chat' => $chat->getChatPermission(),
                 'friend' => new UserResource($friend),
                 'chat_id' => $chat_id,
                 'unread_messages_ids' => $chat->getUnreadMessagesIds(),
