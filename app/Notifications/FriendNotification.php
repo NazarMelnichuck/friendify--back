@@ -17,16 +17,14 @@ class FriendNotification extends Notification
     use Queueable;
 
     public FriendNotificationType $type;
-    public User $current_user;
     public User $friend;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct(User $current_user, User $friend, FriendNotificationType $type)
+    public function __construct(User $friend, FriendNotificationType $type)
     {
         $this->type = $type;
-        $this->current_user = $current_user;
         $this->friend = $friend;
     }
 
@@ -56,11 +54,13 @@ class FriendNotification extends Notification
      */
     public function toBroadcast($notifiable)
     {;
-        $friendStatus = (new FriendStatusResource($this->friend))->toArray(request());
+        $safe_user = $notifiable->id === $this->friend->id ? $this->friend : $notifiable;
+
+        $friend_status = (new FriendStatusResource($safe_user))->toArray(request());
 
         return new BroadcastMessage([
             'notification_type' => $this->type->value,
-            'user' => (new UserResource($this->current_user))->overrideFriendStatus($friendStatus),
+            'user' => (new UserResource($this->friend))->overrideFriendStatus($friend_status),
         ]);
     }
 }
