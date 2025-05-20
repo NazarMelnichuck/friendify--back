@@ -78,6 +78,17 @@ class PostController extends Controller
         return response()->json(new PostResource($post));
     }
 
+    public function deletePost(Request $request, Post $post)
+    {
+        if ($post->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $post->delete();
+
+        return response()->json(['message' => 'Post deleted successfully']);
+    }
+
     public function likePost(Request $request, $id)
     {
         $userId = $request->user()->id;
