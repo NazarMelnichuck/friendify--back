@@ -34,7 +34,7 @@ class FriendStatusResource extends JsonResource
     public function toArray(Request $request): ?array
     {
         if ($request->user()->id === $this->id) {
-            return null;
+            return [];
         }
 
         // Перевіряємо, чи є користувачі друзями
