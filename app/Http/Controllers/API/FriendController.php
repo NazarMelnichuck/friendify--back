@@ -112,7 +112,12 @@ class FriendController extends Controller
         ]);
 
         // Надсилаємо сповіщення
-        $friend->notify(new FriendNotification($current_user, $friend, FriendNotificationType::NEW_REQUEST));
+        $friend->notify(
+            new FriendNotification(
+                $current_user,
+                FriendNotificationType::NEW_REQUEST
+            )
+        );
 
         // Повертаємо відповідь
         return response()->json([
@@ -145,16 +150,22 @@ class FriendController extends Controller
                     'friend_id' => $friendRequest->receiver_id,
                 ]);
 
-                $friend_user->notify(
-                    new FriendNotification(
-                        $current_user,
-                        $friend_user,
-                        FriendNotificationType::FRIEND_REQUEST_ACCEPTED
-                    )
-                );
-
                 $friendRequest->delete();
             });
+
+            $friend_user->notify(
+                new FriendNotification(
+                    $current_user,
+                    FriendNotificationType::FRIEND_REQUEST_ACCEPTED
+                )
+            );
+
+            $current_user->notify(
+                new FriendNotification(
+                    $friend_user,
+                    FriendNotificationType::FRIEND_REQUEST_ACCEPTED
+                )
+            );
 
             $chatService = new ChatService();
             $chatService->createChatIfNotExists($senderId, $receiverId);
@@ -166,7 +177,12 @@ class FriendController extends Controller
         } else {
             $senderId = $request->user_id;
             $senderUser = User::query()->findOrFail($senderId);
-            $request->user()->notify(new FriendNotification($senderUser, $senderUser, FriendNotificationType::SENDER_CANCEL_REQUEST));
+            $request->user()->notify(
+                new FriendNotification(
+                    $senderUser,
+                    FriendNotificationType::SENDER_CANCEL_REQUEST
+                )
+            );
 
             return response()->json([
                 'message' => 'Friend request not found',
@@ -188,7 +204,6 @@ class FriendController extends Controller
             $friend_user->notify(
                 new FriendNotification(
                     $current_user,
-                    $friend_user,
                     FriendNotificationType::RECEIVER_CANCEL_REQUEST
                 )
             );
@@ -205,7 +220,6 @@ class FriendController extends Controller
             $friend_user->notify(
                 new FriendNotification(
                     $current_user,
-                    $friend_user,
                     FriendNotificationType::RECEIVER_CANCEL_REQUEST
                 )
             );
@@ -237,7 +251,12 @@ class FriendController extends Controller
 
         $friend_user = User::query()->findOrFail($friend_id);
 
-        $friend_user->notify(new FriendNotification($current_user, $friend_user, FriendNotificationType::FRIEND_DELETED));
+        $friend_user->notify(
+            new FriendNotification(
+                $current_user,
+                FriendNotificationType::FRIEND_DELETED
+            )
+        );
 
         $friendRelation->delete();
 
