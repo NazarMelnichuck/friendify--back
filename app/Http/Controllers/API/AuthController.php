@@ -36,11 +36,11 @@ class AuthController extends Controller
         $errors = [];
 
         if (User::query()->where('email', $request->email)->exists()) {
-            $errors['email'] = "This email is already registered.";
+            $errors['email'] = "Auth.Messages.emailAlreadyTaken";
         }
 
         if (User::where('username', $request->username)->exists()) {
-            $errors['username'] = "This username is already taken.";
+            $errors['username'] = "Auth.Messages.usernameAlreadyTaken";
         }
 
         if (!empty($errors)) {
@@ -94,7 +94,7 @@ class AuthController extends Controller
 
         else{
             return response()->json([
-                "message" => 'Incorrect email or password'
+                "message" => 'Auth.Messages.incorrectCredentials'
             ], 401);
         }
     }
