@@ -90,9 +90,7 @@ class AuthController extends Controller
                 "token" => $token,
                 "message" => 'User login successfully.'
             ], 200);
-        }
-
-        else{
+        } else{
             return response()->json([
                 "message" => 'Auth.Messages.incorrectCredentials'
             ], 401);

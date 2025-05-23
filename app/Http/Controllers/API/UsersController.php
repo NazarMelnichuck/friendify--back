@@ -93,7 +93,7 @@ class UsersController extends Controller
                 request()->validate([
                     'image' => 'image|max:3000',
                 ], [
-                    'image.max' => 'The image may not be greater than 3 MB.'
+                    'image.max' => 'EditProfile.Messages.imageSizeError'
                 ]);
 
                 $filePath = $image->store('uploads', 'public');
