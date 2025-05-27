@@ -52,7 +52,10 @@ class UsersController extends Controller
         return [
             'data' => new ProfileUserResource(auth()->user()),
             'notifications' => [
-                'chats' => $user->getUnreadChats()->count(),
+                'chats' => [
+                    'chat_ids' => $user->getUnreadChats()->pluck('id')->toArray(),
+                    'count' => $user->getUnreadChats()->count(),
+                ],
                 'friend_request_relations' => [
                     'data' => $friendRelations,
                     'friend_requests' => $user->receiver()->count(),
