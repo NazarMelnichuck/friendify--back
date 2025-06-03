@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_1_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('user_2_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('last_message_id')->nullable()->constrained('messages')->onDelete('set null');
+            $table->unsignedBigInteger('last_message_id')->nullable();
             $table->timestamps();
         });
     }
