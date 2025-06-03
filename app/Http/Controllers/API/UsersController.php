@@ -94,7 +94,7 @@ class UsersController extends Controller
                 $image = request()->file('image');
 
                 request()->validate([
-                    'image' => 'image|max:3000',
+                    'image' => 'image|max:5000',
                 ], [
                     'image.max' => 'EditProfile.Messages.imageSizeError'
                 ]);
