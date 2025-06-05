@@ -10,3 +10,4 @@ Route::get('users', [UsersController::class, 'index'])->middleware('auth:sanctum
 Route::get('users/{id}', [UsersController::class, 'getUser'])->middleware('auth:sanctum');
 Route::get('/profile', [UsersController::class, 'getProfile'])->middleware('auth:sanctum');
 Route::post('/profile/edit', [UsersController::class, 'updateProfile'])->middleware('auth:sanctum');
+Route::post('/profile/update-password', [UsersController::class, 'updatePassword'])->middleware('auth:sanctum');

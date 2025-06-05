@@ -127,4 +127,28 @@ class UsersController extends Controller
 
         return new ProfileUserResource($user);
     }
+
+    public function updatePassword()
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json(['message' => 'User not found'], 404);
+        }
+
+        request()->validate([
+            'old_password' => 'required',
+            'new_password' => 'required|min:1|confirmed',
+        ]);
+
+        if (!\Hash::check(request('old_password'), $user->password)) {
+            return response()->json(['message' => 'UpdatePassword.Messages.passwordIncorrect'], 422);
+        }
+
+        $user->update([
+            'password' => \Hash::make(request('new_password')),
+        ]);
+
+        return response()->json(['message' => 'Password updated successfully']);
+    }
 }
