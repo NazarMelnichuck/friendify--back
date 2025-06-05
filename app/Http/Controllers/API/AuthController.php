@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
 use Validator;
+use Illuminate\Support\Facades\Password;
 
 class AuthController extends Controller
 {
@@ -27,7 +28,7 @@ class AuthController extends Controller
             'c_password' => 'required|same:password',
         ]);
 
-        if($validator->fails()){
+        if ($validator->fails()) {
             return response()->json([
                 "errors" => $validator->errors()
             ], 404);
@@ -74,13 +75,13 @@ class AuthController extends Controller
     {
         $userExists = User::query()->where('email', $request->email)->first();
 
-        if(!$userExists){
+        if (!$userExists) {
             return response()->json([
                 "message" => 'User not found'
             ], 404);
         }
 
-        if(Auth::attempt(['email' => $request->email, 'password' => $request->password])){
+        if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
             $user = Auth::user();
             $token = $user->createToken('MyApp')->plainTextToken;
 //            $request->session()->regenerate();
@@ -90,7 +91,7 @@ class AuthController extends Controller
                 "token" => $token,
                 "message" => 'User login successfully.'
             ], 200);
-        } else{
+        } else {
             return response()->json([
                 "message" => 'Auth.Messages.incorrectCredentials'
             ], 401);
@@ -111,5 +112,71 @@ class AuthController extends Controller
         return response()->json([
             "message" => 'User logout successfully.'
         ], 200);
+    }
+
+    /**
+     * Sends a reset link to the user's email.
+     */
+    public function sendResetLinkEmail(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email|exists:users,email',
+        ]);
+
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $status = Password::sendResetLink(
+            $request->only('email')
+        );
+
+        $user = User::where('email', $request->email)->first();
+
+        $token = $this->tokens->create($user);
+
+        $user->sendPasswordResetNotification($token);
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return response()->json(['message' => 'Лист для відновлення паролю надіслано.']);
+        } else {
+            return response()->json(['message' => 'Не вдалося надіслати лист.'], 500);
+        }
+    }
+
+    /**
+     * Resets the user's password using the provided token.
+     */
+    public function reset(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'token' => 'required|string',
+            'email' => 'required|email|exists:users,email',
+            'password' => 'required|string|confirmed|min:8',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function ($user, $password) {
+                $user->forceFill([
+                    'password' => bcrypt($password)
+                ])->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return response()->json(['message' => 'Пароль успішно змінено.']);
+        } else {
+            return response()->json(['message' => 'Невірний токен або помилка.'], 400);
+        }
     }
 }
