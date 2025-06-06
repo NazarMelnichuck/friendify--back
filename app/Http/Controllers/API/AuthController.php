@@ -4,11 +4,13 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProfileUserResource;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Http\Request;
 use App\Http\Controllers\API\BaseController as BaseController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Validator;
 use Illuminate\Support\Facades\Password;
 
@@ -123,28 +125,23 @@ class AuthController extends Controller
             'email' => 'required|email|exists:users,email',
         ]);
 
-
         if ($validator->fails()) {
             return response()->json([
                 'errors' => $validator->errors()
             ], 422);
         }
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
-
         $user = User::where('email', $request->email)->first();
 
-        $token = $this->tokens->create($user);
-
-        $user->sendPasswordResetNotification($token);
-
-        if ($status === Password::RESET_LINK_SENT) {
-            return response()->json(['message' => 'Лист для відновлення паролю надіслано.']);
-        } else {
-            return response()->json(['message' => 'Не вдалося надіслати лист.'], 500);
+        if (!$user) {
+            return response()->json(['message' => 'User not found'], 404);
         }
+
+        $token = Password::broker()->createToken($user);
+
+        $user->notify(new ResetPasswordNotification($token));
+
+        return response()->json(['message' => 'The password recovery sheet has been sent.']);
     }
 
     /**
@@ -154,9 +151,13 @@ class AuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'token' => 'required|string',
+            'password' => 'required|string|confirmed|min:1',
             'email' => 'required|email|exists:users,email',
-            'password' => 'required|string|confirmed|min:8',
         ]);
+
+        $data = $validator->validated();
+
+        $user = User::query()->where('email', $data['email'])->first();
 
         if ($validator->fails()) {
             return response()->json([
@@ -164,8 +165,21 @@ class AuthController extends Controller
             ], 422);
         }
 
+        $passwordReset = Password::broker()->tokenExists($user, $request->token);
+
+        if (!$passwordReset) {
+            return response()->json(['message' => 'UpdatePassword.Messages.tokenExpired'], 400);
+        }
+
+        $credentials = [
+            'email' => $data['email'],
+            'password' => $request->password,
+            'password_confirmation' => $request->password_confirmation,
+            'token' => $request->token,
+        ];
+
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            $credentials,
             function ($user, $password) {
                 $user->forceFill([
                     'password' => bcrypt($password)
@@ -174,9 +188,9 @@ class AuthController extends Controller
         );
 
         if ($status === Password::PASSWORD_RESET) {
-            return response()->json(['message' => 'Пароль успішно змінено.']);
+            return response()->json(['message' => 'The password has been successfully changed.']);
         } else {
-            return response()->json(['message' => 'Невірний токен або помилка.'], 400);
+            return response()->json(['message' => 'UpdatePassword.Messages.tokenExpired'], 400);
         }
     }
 }
