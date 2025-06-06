@@ -15,11 +15,11 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => ['api/*', 'api/sanctum/csrf-cookie'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:3000', "http://localhost:4000"],
+    'allowed_origins' => ['http://localhost:3000', "http://localhost:4000", 'http://www.chat.local'],
 
     'allowed_origins_patterns' => [],
 

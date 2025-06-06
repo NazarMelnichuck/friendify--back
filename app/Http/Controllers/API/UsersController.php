@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\FriendStatusResource;
 use App\Http\Resources\ProfileUserResource;
 use App\Http\Resources\UserResource;
+use App\Models\Chat\Chat;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 
 class UsersController extends Controller
 {
@@ -32,11 +37,31 @@ class UsersController extends Controller
         return UserResource::collection($users);
     }
 
-    public function getMe()
+    public function getMe(Request $request)
     {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json(['message' => 'Unauthorized'], 401);
+        }
+
+        $senders = FriendStatusResource::collection($user->senders()->get());
+        $receivers = FriendStatusResource::collection($user->receiver()->get());
+
+        $friendRelations = $senders->merge($receivers);
         return [
             'data' => new ProfileUserResource(auth()->user()),
-            'token' => Auth::user()->tokens()->first()?->token
+            'notifications' => [
+                'chats' => [
+                    'chat_ids' => $user->getUnreadChats()->pluck('id')->toArray(),
+                    'count' => $user->getUnreadChats()->count(),
+                ],
+                'friend_request_relations' => [
+                    'data' => $friendRelations,
+                    'friend_requests' => $user->receiver()->count(),
+                ],
+            ],
+            'token' => $request->bearerToken()
         ];
     }
 
@@ -46,11 +71,12 @@ class UsersController extends Controller
         return new ProfileUserResource($user);
     }
 
-    public function getProfile()
+    public function getProfile(Request $request)
     {
         $user = auth()->user();
+
         if (!$user) {
-            return response()->json(['message' => 'User not found'], 404);
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
         return new ProfileUserResource(auth()->user());
     }
@@ -63,28 +89,30 @@ class UsersController extends Controller
             return response()->json(['message' => 'User not found'], 404);
         }
 
-        if (request()->hasFile('image')) {
-            $image = request()->file('image');
+        if (request()->boolean("is_avatar_change")) {
+            if (request()->hasFile('image')) {
+                $image = request()->file('image');
 
-            request()->validate([
-                'image' => 'image|max:3000',
-            ], [
-                'image.max' => 'The image may not be greater than 3 MB.'
-            ]);
+                request()->validate([
+                    'image' => 'image|max:5000',
+                ], [
+                    'image.max' => 'EditProfile.Messages.imageSizeError'
+                ]);
 
-            $filePath = $image->store('uploads', 'public');
+                $filePath = $image->store('uploads', 'public');
 
-            $user->update([
-                'image' => $filePath,
-            ]);
-        } else {
-            if ($user->image) {
-                Storage::disk('public')->delete($user->image);
+                $user->update([
+                    'image' => $filePath,
+                ]);
+            } else {
+                if ($user->image) {
+                    Storage::disk('public')->delete($user->image);
+                }
+
+                $user->update([
+                    'image' => null,
+                ]);
             }
-
-            $user->update([
-                'image' => null,
-            ]);
         }
 
         if (request()->has('birthday')) {
@@ -98,5 +126,29 @@ class UsersController extends Controller
         $user->update(request()->except('image', 'birthday'));
 
         return new ProfileUserResource($user);
+    }
+
+    public function updatePassword()
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json(['message' => 'User not found'], 404);
+        }
+
+        request()->validate([
+            'old_password' => 'required',
+            'new_password' => 'required|min:1|confirmed',
+        ]);
+
+        if (!\Hash::check(request('old_password'), $user->password)) {
+            return response()->json(['message' => 'UpdatePassword.Messages.passwordIncorrect'], 422);
+        }
+
+        $user->update([
+            'password' => \Hash::make(request('new_password')),
+        ]);
+
+        return response()->json(['message' => 'Password updated successfully']);
     }
 }

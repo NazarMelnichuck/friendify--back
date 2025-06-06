@@ -16,14 +16,14 @@ class MessageResource extends JsonResource
     {
         $is_owner = $request->user()->id === $this->user_id;
 
-
-
         return [
             'id' => $this->id,
             'chat_id' => $this->chat_id,
-//            'is_owner' => $is_owner,
+            'is_owner' => $is_owner,
             'user' => new UserResource($this->user),
             'content' => $this->content,
+            'read_status' => $this->read_status,
+            'is_read' => $this->is_read ? true : false,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

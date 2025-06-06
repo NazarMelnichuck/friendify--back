@@ -7,8 +7,25 @@ use App\Models\Friends;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+
 class FriendStatusResource extends JsonResource
 {
+    /**
+     * Hardcoded status value.
+     */
+    protected ?string $status = null;
+    protected ?bool $isSender = null;
+
+    /**
+     * Set hardcoded status value for the resource.
+     */
+    public function overrideStatus(string $status, ?bool $isSender = null): self
+    {
+        $this->status = $status;
+        $this->isSender = $isSender;
+        return $this;
+    }
+
     /**
      * Transform the resource into an array.
      *
@@ -17,7 +34,7 @@ class FriendStatusResource extends JsonResource
     public function toArray(Request $request): ?array
     {
         if ($request->user()->id === $this->id) {
-            return null;
+            return [];
         }
 
         // Перевіряємо, чи є користувачі друзями

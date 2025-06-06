@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Enums\MessageReadStatus;
 use App\Events\SentMessageEvent;
+use App\Events\UpdateMessageStatusEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ChatResource;
 use App\Http\Resources\MessageResource;
@@ -12,6 +14,7 @@ use App\Models\Chat\Message;
 use App\Models\User;
 use App\Notifications\NewMessageNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ChatController extends Controller
 {
@@ -36,11 +39,6 @@ class ChatController extends Controller
     {
         $userId = $request->user()->id;
 
-//        $chats = Chat::with(['user1', 'user2', 'lastMessage'])
-//            ->where('user_1_id', $userId)
-//            ->orWhere('user_2_id', $userId)
-//            ->get();
-
         $chats = Chat::query()->where('user_1_id', $userId)
             ->orWhere('user_2_id', $userId)
             ->get();
@@ -53,12 +51,14 @@ class ChatController extends Controller
     }
 
     // Get all messages for a specific chat
-    public function getMessages($username)
+    public function getReadMessages(Request $request, $username)
     {
-        $current_user = User::query()->findOrFail(auth()->id());
+        $current_user = $request->user();
+        $user_id = $current_user->id;
+
         $friend = User::query()->where('username', $username)->first();
 
-        $chat_id = Chat::query()
+        $chat = Chat::query()
             ->where(function ($query) use ($friend, $current_user) {
                 $query->where('user_1_id', $current_user->id)
                     ->where('user_2_id', $friend->id);
@@ -67,20 +67,67 @@ class ChatController extends Controller
                 $query->where('user_1_id', $friend->id)
                     ->where('user_2_id', $current_user->id);
             })
-            ->value('id');
+            ->firstOrFail();
+
+        $chat_id = $chat->id;
 
         $messages = Message::query()
             ->where('chat_id', $chat_id)
+            ->where(function ($query) use ($user_id) {
+                $query->where('read_status', 'read')
+                    ->orWhere(function ($q) use ($user_id) {
+                        $q->where('read_status', 'unread')
+                            ->where('user_id', $user_id);
+                    });
+            })
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(60);
+
+        $reversedMessages = $messages->getCollection()->reverse();
+        $messages->setCollection($reversedMessages);
+
+        return MessageResource::collection($messages)
+            ->additional([
+                'allow_chat' => $chat->getChatPermission(),
+                'friend' => new UserResource($friend),
+                'chat_id' => $chat_id,
+            ]);
+    }
+
+    public function getUnreadMessages(Request $request, $username)
+    {
+        $current_user = User::query()->findOrFail(auth()->id());
+        $friend = User::query()->where('username', $username)->first();
+
+        $chat = Chat::query()
+            ->where(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $current_user->id)
+                    ->where('user_2_id', $friend->id);
+            })
+            ->orWhere(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $friend->id)
+                    ->where('user_2_id', $current_user->id);
+            })
+            ->firstOrFail();
+
+        $chat_id = $chat->id;
+
+        $messages = Message::query()
+            ->where('chat_id', $chat_id)
+            ->where('user_id', '!=', $current_user->id)
+            ->where('read_status', MessageReadStatus::UNREAD)
             ->orderBy('created_at', 'asc')
-            ->get();
+            ->orderBy('id', 'asc')
+            ->paginate(60);
 
-        $response = MessageResource::collection($messages);
-
-        return response()->json([
-            'data' => $response,
-            'friend' => new UserResource($friend),
-            'chat_id' => $chat_id,
-        ]);
+        return MessageResource::collection($messages)
+            ->additional([
+                'allow_chat' => $chat->getChatPermission(),
+                'friend' => new UserResource($friend),
+                'chat_id' => $chat_id,
+                'unread_messages_ids' => $chat->getUnreadMessagesIds(),
+            ]);
     }
 
     // Create a new message
@@ -105,6 +152,8 @@ class ChatController extends Controller
             'chat_id' => $chat_id,
             'user_id' => auth()->id(),
             'content' => $validated['content'],
+            'is_read' => false,
+            'read_status' => MessageReadStatus::UNREAD,
         ]);
 
         // Оновлюємо останнє повідомлення у чаті
@@ -122,5 +171,94 @@ class ChatController extends Controller
         event(new SentMessageEvent($chat_id, new MessageResource($message)));
 
         return response()->json($message, 201);
+    }
+
+    public function updateMessageStatus(Request $request)
+    {
+        $messageIds = $request->input('message_ids', []);
+
+        if (empty($messageIds)) {
+            return response()->json(['error' => 'No message IDs provided'], 400);
+        }
+
+        $messages = Message::query()->whereIn('id', $messageIds)->get();
+
+        if ($messages->isEmpty()) {
+            return response()->json(['error' => 'Messages not found'], 404);
+        }
+
+        $chatId = $messages->first()->chat_id;
+
+        Message::query()
+            ->whereIn('id', $messageIds)
+            ->update([
+                'is_read' => true,
+//                'read_status' => MessageReadStatus::READ,
+            ]);
+
+        $latestMessage = $messages->sortByDesc('id')->first();
+
+        Message::query()
+            ->where('chat_id', $chatId)
+            ->where('id', '<', $latestMessage->id)
+            ->where('is_read', false)
+            ->update([
+                'is_read' => true,
+//                'read_status' => MessageReadStatus::READ,
+            ]);
+
+        event(new UpdateMessageStatusEvent($chatId, $messageIds));
+
+        return response()->json([
+            'message' => 'Message statuses updated',
+            'updated_messages' => $messageIds,
+        ]);
+    }
+
+    public function updateLastReadMessage(Request $request, $username)
+    {
+        $current_user = User::query()->findOrFail(auth()->id());
+        $friend = User::query()->where('username', $username)->firstOrFail();
+
+        $chat_id = Chat::query()
+            ->where(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $current_user->id)
+                    ->where('user_2_id', $friend->id);
+            })
+            ->orWhere(function ($query) use ($friend, $current_user) {
+                $query->where('user_1_id', $friend->id)
+                    ->where('user_2_id', $current_user->id);
+            })
+            ->value('id');
+
+        $isMessageRead = Message::query()
+            ->where('chat_id', $chat_id)
+//            ->where('user_id', '!=', $current_user->id)
+            ->where('is_read', true);
+
+        $isMessageRead->update(['read_status' => MessageReadStatus::READ]);
+
+        return response()->json(['message' => 'Updated read_status for one message']);
+    }
+
+    public function scrollTOLastMessage(Request $request, $chatId)
+    {
+        $userId = $request->user()->id;
+
+        $messages = Message::query()
+            ->where('chat_id', $chatId)
+            ->where('user_id', '!=', $userId)
+            ->where('read_status', MessageReadStatus::UNREAD);
+
+        $messagesIds = $messages->pluck('id');
+
+        event(new UpdateMessageStatusEvent($chatId, [...$messagesIds]));
+
+        $messages->update([
+            'read_status' => MessageReadStatus::READ,
+            'is_read' => true
+        ]);
+
+        return response()->json(['message' => 'All messages are read']);
     }
 }
