@@ -79,7 +79,7 @@ class AuthController extends Controller
 
         if (!$userExists) {
             return response()->json([
-                "message" => 'User not found'
+                "message" => 'Auth.Messages.userNotFound'
             ], 404);
         }
 
@@ -134,7 +134,7 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
 
         if (!$user) {
-            return response()->json(['message' => 'User not found'], 404);
+            return response()->json(['message' => 'Auth.Messages.userNotFound'], 404);
         }
 
         $token = Password::broker()->createToken($user);
