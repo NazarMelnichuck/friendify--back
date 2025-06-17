@@ -18,14 +18,16 @@ class FriendNotification extends Notification
 
     public FriendNotificationType $type;
     public User $friend;
+    public bool $shouldShowToast;
 
     /**
      * Create a new notification instance.
      */
-    public function __construct(User $friend, FriendNotificationType $type)
+    public function __construct(User $friend, FriendNotificationType $type, bool $shouldShowToast = true)
     {
         $this->type = $type;
         $this->friend = $friend;
+        $this->shouldShowToast = $shouldShowToast;
     }
 
     /**
@@ -61,6 +63,7 @@ class FriendNotification extends Notification
         return new BroadcastMessage([
             'notification_type' => $this->type->value,
             'user' => (new UserResource($this->friend))->overrideFriendStatus($friend_status),
+            'should_show_toast' => $this->shouldShowToast,
         ]);
     }
 }

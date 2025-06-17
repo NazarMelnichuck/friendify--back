@@ -163,7 +163,8 @@ class FriendController extends Controller
             $current_user->notify(
                 new FriendNotification(
                     $friend_user,
-                    FriendNotificationType::FRIEND_REQUEST_ACCEPTED
+                    FriendNotificationType::FRIEND_REQUEST_ACCEPTED,
+                    false
                 )
             );
 
